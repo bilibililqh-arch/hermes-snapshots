@@ -28,7 +28,7 @@
   #title{left:76px;top:8px;font-size:18px;font-weight:600;letter-spacing:.4px}
   #sub{left:76px;top:36px;font-size:14px;color:var(--muted);white-space:nowrap}
   #sub.stale{color:var(--warm)}
-  #refresh{right:16px;top:12px;height:34px;padding:0 18px;border-radius:17px;background:var(--accent);color:#fff;
+  #refresh{left:392px;top:12px;width:96px;height:34px;justify-content:center;border-radius:17px;background:var(--accent);color:#fff;
     font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer;border:0;font-family:inherit;transition:.15s}
   #refresh:active{transform:scale(.96)}
   #refresh.loading{opacity:.72;pointer-events:none}
@@ -38,7 +38,7 @@
   @keyframes sp{to{transform:rotate(360deg)}}
 
   /* 左 hero 372×240 */
-  #hero{left:16px;top:72px;width:372px;height:240px;border-radius:var(--r);
+  #hero{left:16px;top:80px;width:372px;height:232px;border-radius:var(--r);
     background:linear-gradient(155deg,var(--hero) 0%,var(--hero2) 78%,#1E443A 100%);color:var(--hero-ink);
     overflow:hidden;box-shadow:0 10px 26px rgba(20,47,40,.22)}
   #hero .glow{position:absolute;width:240px;height:240px;right:-90px;top:-96px;border-radius:50%;
@@ -54,7 +54,7 @@
     display:flex;align-items:center;gap:5px;color:var(--hero-mint);white-space:nowrap}
   .pill .k{color:var(--hero-mute)}
   .pill.warn{background:#3A2B1C;color:var(--warm)}
-  #sunrow{left:22px;top:192px;font-size:14px;color:var(--hero-mute);display:flex;gap:13px;align-items:center}
+  #sunrow{left:22px;top:190px;font-size:14px;color:var(--hero-mute);display:flex;gap:13px;align-items:center}
   #sunrow b{color:var(--hero-ink);font-weight:600;font-variant-numeric:tabular-nums}
 
   /* 左下 接下来 372×140 */
@@ -71,11 +71,11 @@
   .hcell .hp.zero{color:#C6CFCA}
 
   /* 右 未来 7 天 384×392 */
-  #days{left:400px;top:72px;width:384px;height:392px;background:var(--card);border-radius:var(--r);
+  #days{left:400px;top:80px;width:384px;height:384px;background:var(--card);border-radius:var(--r);
     border:1px solid #EFECE2;box-shadow:0 6px 18px rgba(22,51,44,.05)}
-  #days .hd2{left:16px;top:11px;font-size:14px;color:var(--muted)}
+  #days .hd2{left:16px;top:9px;font-size:14px;color:var(--muted)}
   #days .hd2 b{color:var(--ink);font-weight:600;font-size:15px;margin-right:6px}
-  .drow{position:absolute;left:14px;width:356px;height:48px;display:flex;align-items:center;border-radius:12px}
+  .drow{position:absolute;left:14px;width:356px;height:46px;display:flex;align-items:center;border-radius:12px}
   .drow.today{background:var(--soft)}
   .drow .dname{width:74px;padding-left:10px;display:flex;flex-direction:column;line-height:1.25}
   .drow .dname em{font-style:normal;font-size:16px;font-weight:600}
@@ -85,10 +85,27 @@
   .drow .dtxt{flex:1;font-size:16px;color:#33463F;padding-left:10px}
   .drow .dtemp{font-size:16px;font-variant-numeric:tabular-nums;font-weight:600;padding-right:12px}
   .drow .dtemp i{font-style:normal;color:var(--faint);font-weight:400;margin:0 3px}
-  #dfoot{position:absolute;left:16px;top:376px;right:16px;height:16px;display:flex;align-items:center;
+  #dfoot{position:absolute;left:16px;top:362px;right:16px;height:16px;display:flex;align-items:center;
     justify-content:space-between;font-size:11.5px;color:var(--faint)}
   #retry{display:none;height:24px;padding:0 12px;border-radius:12px;border:1px solid #E6C3A5;background:#FDF5EC;
     color:#B4651F;font-size:12px;cursor:pointer;font-family:inherit}
+
+  /* ===== 常驻卡片 ui_dock 占位（真机几何：248×56，TOP_RIGHT -12,+12 → (540,12)，R_PILL=22）===== */
+  #dockres{left:528px;top:0;width:272px;height:64px;border:1px dashed rgba(30,111,92,.35);border-radius:10px;
+    border-top:0;border-right:0;background:repeating-linear-gradient(135deg,rgba(30,111,92,.035) 0 6px,transparent 6px 12px);
+    pointer-events:none}
+  #dockres .tag{position:absolute;left:4px;top:68px;font-size:9.5px;color:rgba(30,111,92,.55);white-space:nowrap}
+  #dock{left:540px;top:12px;width:248px;height:56px;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#FDFDFB);
+    border:1px solid #E4E2D7;box-shadow:0 6px 16px rgba(147,163,155,.30);display:flex;align-items:center;
+    padding-left:4px;gap:9px;pointer-events:none}
+  #dock .ball{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#6FE0B4,#25A37E 62%,#1B7A5E);
+    position:relative;flex:0 0 48px;box-shadow:inset 0 -3px 6px rgba(0,0,0,.12)}
+  #dock .ball i{position:absolute;width:6px;height:8px;border-radius:50%;background:#0E2A22;top:15px}
+  #dock .ball i.l{left:13px} #dock .ball i.r{left:29px}
+  #dock .ball u{position:absolute;left:15px;top:29px;width:18px;height:7px;border-radius:0 0 10px 10px;background:#0E2A22;opacity:.8}
+  #dock .info{display:flex;flex-direction:column;justify-content:center;gap:3px}
+  #dock .info b{font-size:13px;color:#2A3B35;font-weight:600}
+  #dock .info span{font-size:10.5px;color:#9AA6A0;font-variant-numeric:tabular-nums}
 
   /* 页面外演示条 */
   #ctrl{display:flex;gap:8px;align-items:center;color:#cfd8d4;font-size:12.5px;flex-wrap:wrap;justify-content:center}
@@ -129,6 +146,13 @@
   <div class="abs" id="title">天气</div>
   <div class="abs" id="sub">南宁 · 3 分钟前</div>
   <button class="abs" id="refresh"><span class="spin"></span>刷新</button>
+
+  <!-- 常驻卡片（ui_dock）真实位置占位：248×56 @ (540,12)；保留区 (528,0)-(800,64) 不许画控件 -->
+  <div class="abs" id="dockres"><span class="tag">ui_dock 保留区</span></div>
+  <div class="abs" id="dock">
+    <div class="ball"><i class="l"></i><i class="r"></i><u></u></div>
+    <div class="info"><b>常驻卡 248×56</b><span>@ 540,12 · R22</span></div>
+  </div>
 
   <!-- 左：hero -->
   <div class="abs" id="hero">
@@ -279,7 +303,7 @@ function render(){
   $('uv').textContent = d.uv;
 
   $('daybox').innerHTML = d.days.map((x,i) => `
-    <div class="drow${i===0?' today':''}" style="top:${36+i*48}px">
+    <div class="drow${i===0?' today':''}" style="top:${34+i*46}px">
       <div class="dname"><em>${x.name}</em><span>${x.date}</span></div>
       <div class="di">${ic(x.icon,24)}</div>
       <div class="dtxt">${x.text}</div>
