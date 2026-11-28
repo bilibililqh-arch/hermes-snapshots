@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>天气 · 800×480 原型</title>
+<style>
+  :root{
+    --bg-top:#F7F5EF; --bg-bot:#E7EEF0; --card:#FFFFFF; --line:#E6E4DA;
+    --ink:#16332C; --muted:#7F8D87; --faint:#AFBAB4;
+    --accent:#1E6F5C; --warm:#E0884B; --blue:#3C7DD9;
+    --hero:#142F28; --hero2:#1B3B33; --hero-ink:#F4F2EC; --hero-mute:#8BA59B; --hero-mint:#4FD3A6; --hero-pill:#1D3E35;
+    --r:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#2a2f2d;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:14px;padding:22px 0}
+
+  /* ===== 4.3 寸屏 1:1 画布（800×480，按视口等比缩放） ===== */
+  #wrap{width:800px;height:480px;transform-origin:top center}
+  #screen{position:relative;width:800px;height:480px;overflow:hidden;
+    background:linear-gradient(160deg,var(--bg-top) 0%,#F2F1EA 52%,var(--bg-bot) 100%);
+    border-radius:22px;box-shadow:0 26px 60px rgba(0,0,0,.42), 0 0 0 1px rgba(255,255,255,.06)}
+  .abs{position:absolute}
+
+  /* 顶栏 */
+  #back{left:16px;top:10px;width:44px;height:44px;border-radius:50%;background:#fff;
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+  #back:active{transform:scale(.94)}
+  #title{left:76px;top:8px;font-size:18px;font-weight:600;letter-spacing:.4px}
+  #sub{left:76px;top:34px;font-size:14px;color:var(--muted);white-space:nowrap}
+  #sub.stale{color:var(--warm)}
+  #refresh{right:16px;top:12px;height:34px;padding:0 18px;border-radius:17px;background:var(--accent);
+    color:#fff;font-size:15px;display:flex;align-items:center;gap:6px;cursor:pointer;border:0;transition:.15s;font-family:inherit}
+  #refresh:active{transform:scale(.96);opacity:.9}
+  #refresh.loading{opacity:.72;pointer-events:none}
+  .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;
+    animation:sp .7s linear infinite;display:none}
+  #refresh.loading .spin{display:block}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* 左：hero 卡 */
+  #hero{left:16px;top:72px;width:372px;height:336px;border-radius:var(--r);
+    background:linear-gradient(155deg,var(--hero) 0%,var(--hero2) 78%,#1E443A 100%);
+    color:var(--hero-ink);overflow:hidden;box-shadow:0 10px 26px rgba(20,47,40,.22)}
+  #hero .glow{position:absolute;width:260px;height:260px;right:-96px;top:-104px;border-radius:50%;
+    background:radial-gradient(circle,rgba(79,211,166,.20),rgba(79,211,166,0) 68%)}
+  #wicon{left:24px;top:22px;width:54px;height:54px}
+  #wicon svg{width:54px;height:54px;display:block}
+  #temp{left:86px;top:2px;font-size:88px;line-height:1;font-weight:300;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+  #temp .deg{font-size:44px;vertical-align:top;line-height:1;position:relative;top:10px;margin-left:2px}
+  #cond{left:26px;top:126px;font-size:26px;font-weight:600;letter-spacing:.6px}
+  #feels{left:26px;top:166px;font-size:14px;color:var(--hero-mute)}
+  #pills{left:26px;top:194px;display:flex;gap:8px}
+  .pill{height:30px;padding:0 12px;border-radius:15px;background:var(--hero-pill);font-size:14px;
+    display:flex;align-items:center;gap:5px;color:var(--hero-mint);white-space:nowrap}
+  .pill .k{color:var(--hero-mute)}
+  .pill.warn{background:#3A2B1C;color:var(--warm)}
+  #sunrow{left:26px;top:240px;font-size:14px;color:var(--hero-mute);display:flex;gap:14px;align-items:center}
+  #sunrow b{color:var(--hero-ink);font-weight:600;font-variant-numeric:tabular-nums}
+  #chart{left:16px;top:272px;width:340px;height:52px}
+  #chart svg{width:340px;height:52px;display:block;overflow:visible}
+
+  /* 右上：未来 3 天 */
+  #days{left:400px;top:72px;width:384px;height:174px;background:var(--card);border-radius:var(--r);
+    border:1px solid #EFECE2;box-shadow:0 6px 18px rgba(22,51,44,.05)}
+  #days .hd{left:16px;top:11px;font-size:14px;color:var(--muted)}
+  .drow{position:absolute;left:14px;width:356px;height:44px;display:flex;align-items:center;gap:12px}
+  .drow .dname{width:64px;font-size:16px;font-weight:600}
+  .drow .dname span{font-size:12px;color:var(--faint);margin-left:4px;font-weight:400}
+  .drow .di{width:26px;height:26px;flex:0 0 26px}
+  .drow .dtxt{flex:1;font-size:16px;color:#33463F}
+  .drow .dtemp{font-size:16px;font-variant-numeric:tabular-nums;font-weight:600}
+  .drow .dtemp i{font-style:normal;color:var(--faint);font-weight:400;margin:0 4px}
+
+  /* 右下：接下来 6 个点 */
+  #hoursl{left:400px;top:258px;width:384px;height:150px;background:var(--card);border-radius:var(--r);
+    border:1px solid #EFECE2;box-shadow:0 6px 18px rgba(22,51,44,.05)}
+  #hoursl .hd{left:16px;top:10px;font-size:14px;color:#5C6B66;letter-spacing:.3px}
+  #hstrip{position:absolute;left:12px;top:44px;width:360px;height:92px;display:flex;align-items:center}
+  .hcell{width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .hcell .hh{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .hcell .hi{width:24px;height:24px}
+  .hcell .hi svg{width:24px;height:24px;display:block}
+  .hcell .ht{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .hcell .hp{font-size:11px;color:var(--blue);height:13px;font-variant-numeric:tabular-nums}
+  .hcell .hp.zero{color:#C6CFCA}
+
+  /* 底条 */
+  #foot{left:16px;top:420px;width:768px;height:36px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 4px;font-size:13px;color:var(--faint)}
+  #src{display:flex;align-items:center;gap:8px}
+  #src .dot{width:6px;height:6px;border-radius:50%;background:#8FBF9F}
+  #retry{display:none;height:28px;padding:0 14px;border-radius:14px;border:1px solid #E6C3A5;background:#FDF5EC;
+    color:#B4651F;font-size:13px;cursor:pointer;font-family:inherit}
+  #retry:active{transform:scale(.96)}
+
+  /* 页面外控制条（不属于 4.3 寸画布） */
+  #ctrl{display:flex;gap:8px;align-items:center;color:#cfd8d4;font-size:12.5px;flex-wrap:wrap;justify-content:center}
+  #ctrl .lb{opacity:.7;margin-right:2px}
+  #ctrl button{height:30px;padding:0 13px;border-radius:15px;border:1px solid #46514d;background:#333b38;color:#dfe7e3;
+    font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s}
+  #ctrl button:hover{background:#3d4744}
+  #ctrl button.on{background:#1E6F5C;border-color:#2E8A72;color:#fff}
+</style>
+</head>
+<body>
+
+<div id="wrap"><div id="screen">
+
+  <!-- 返回 -->
+  <div class="abs" id="back" title="返回">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M12.4 4.2 6.6 10l5.8 5.8" stroke="#16332C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="abs" id="title">天气</div>
+  <div class="abs" id="sub">南宁 · 3 分钟前</div>
+  <button class="abs" id="refresh"><span class="spin"></span>刷新</button>
+
+  <!-- 左：hero -->
+  <div class="abs" id="hero">
+    <div class="glow"></div>
+    <div class="abs" id="wicon"></div>
+    <div class="abs" id="temp">16<span class="deg">°</span></div>
+    <div class="abs" id="cond">晴</div>
+    <div class="abs" id="feels">体感 15° · 云量 10%</div>
+    <div class="abs" id="pills">
+      <div class="pill"><span class="k">湿度</span><b id="p-hum">67%</b></div>
+      <div class="pill"><span class="k">风</span><b id="p-wind">北风 2 级</b></div>
+      <div class="pill" id="p-aqi-pill"><span class="k">空气</span><b id="p-aqi">106 轻度污染</b></div>
+    </div>
+    <div class="abs" id="sunrow">
+      <span>日出 <b id="sunrise">07:08</b></span>
+      <span>日落 <b id="sunset">18:00</b></span>
+      <span>紫外线 <b id="uv">6 强</b></span>
+    </div>
+    <div class="abs" id="chart"></div>
+  </div>
+
+  <!-- 右上：未来 3 天 -->
+  <div class="abs" id="days">
+    <div class="abs hd">未来 3 天</div>
+    <div id="daybox"></div>
+  </div>
+
+  <!-- 右下：接下来 6 个点 -->
+  <div class="abs" id="hoursl">
+    <div class="abs hd">接下来</div>
+    <div id="hstrip"></div>
+  </div>
+
+  <!-- 底条 -->
+  <div class="abs" id="foot">
+    <div id="src"><span class="dot" id="srcdot"></span><span id="srctxt">和风天气 · 刚刚更新 · 每 10 分钟刷新</span></div>
+    <button id="retry">重试</button>
+  </div>
+
+</div></div>
+
+<!-- 画布外的演示控制条（原型专用，不属于 4.3 寸界面） -->
+<div id="ctrl">
+  <span class="lb">演示：</span>
+  <button data-st="sunny" class="on">晴</button>
+  <button data-st="cloudy">多云</button>
+  <button data-st="rain">小雨</button>
+  <button data-st="thunder">雷阵雨</button>
+  <button data-st="offline">断网</button>
+  <span class="lb">（点画布右上「刷新」可看加载态与"刚刚更新"）</span>
+</div>
+
+<script>
+/* ========== 内联 SVG 天气图标（8 种，与设备端 weather-icons 子集一一对应） ========== */
+const C = {sun:'#F0B95A', sun2:'#F7D08A', cloud:'#C9D6DB', cloud2:'#E4ECEF', rain:'#6FA8DC', rain2:'#9CC6EA',
+           bolt:'#F2C14E', snow:'#BFDCE8', fog:'#B7C4C0', moon:'#EDE7D3'};
+function ic(kind, size=48){
+  const s = size, v = `0 0 48 48`;
+  const wrap = inner => `<svg viewBox="${v}" width="${s}" height="${s}" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+  switch(kind){
+    case 'sun': return wrap(`
+      <circle cx="24" cy="24" r="9.5" fill="${C.sun}"/>
+      <g stroke="${C.sun}" stroke-width="2.6" stroke-linecap="round">
+        <path d="M24 6.5v4.2M24 37.3v4.2M6.5 24h4.2M37.3 24h4.2M11.6 11.6l3 3M33.4 33.4l3 3M36.4 11.6l-3 3M14.6 33.4l-3 3"/>
+      </g>`);
+    case 'moon': return wrap(`
+      <path d="M29.5 8c-8.8 1.6-14.8 9.2-13.4 17.9 1.4 8.6 9 14.5 17.6 13.1-3.4 3.2-8 5-12.9 5C12 44 5 36.8 5 28 5 19.4 11.6 12.3 20 11.6c3.3-.3 6.6.1 9.5 1.4z" fill="${C.moon}"/>`);
+    case 'cloudy': return wrap(`
+      <path d="M17 17.5a7.5 7.5 0 0 1 7.4-6.1 7.6 7.6 0 0 1 7.2 5.2 6.4 6.4 0 0 1 5.8 6.3H12.6A6.3 6.3 0 0 1 17 17.5z" fill="${C.cloud2}"/>
+      <path d="M19 30.5a8 8 0 0 1 7.9-6.6 8.1 8.1 0 0 1 7.7 5.5 6.9 6.9 0 0 1 6.2 6.8H14.2A6.8 6.8 0 0 1 19 30.5z" fill="${C.cloud}"/>`);
+    case 'overcast': return wrap(`
+      <path d="M23 13.5a9 9 0 0 1 8.9-7.2c4.7 0 8.6 3.3 9.5 7.7a8 8 0 0 1 4.9 7.3H10.5A8.4 8.4 0 0 1 23 13.5z" fill="${C.cloud2}"/>
+      <path d="M18.5 30a8.6 8.6 0 0 1 8.5-7.1c4.5 0 8.2 3.2 9 7.4a7.4 7.4 0 0 1 6.5 7.3H12A7.3 7.3 0 0 1 18.5 30z" fill="${C.cloud}"/>`);
+    case 'rain': return wrap(`
+      <path d="M19 22.5a8 8 0 0 1 7.9-6.6 8.1 8.1 0 0 1 7.7 5.5 6.9 6.9 0 0 1 6.2 6.8H14.2A6.8 6.8 0 0 1 19 22.5z" fill="${C.cloud}"/>
+      <g stroke="${C.rain}" stroke-width="2.6" stroke-linecap="round">
+        <path d="M18.5 33.5 16.5 40M25 33.5l-2 6.5M31.5 33.5l-2 6.5"/>
+      </g>`);
+    case 'thunder': return wrap(`
+      <path d="M19 20.5a8 8 0 0 1 7.9-6.6 8.1 8.1 0 0 1 7.7 5.5 6.9 6.9 0 0 1 6.2 6.8H14.2A6.8 6.8 0 0 1 19 20.5z" fill="${C.cloud}"/>
+      <path d="M25.5 28.5h6.2l-1.9 7.4 6-9.3h-6.4l2.2-7-6.1 8.9z" fill="${C.bolt}"/>`);
+    case 'snow': return wrap(`
+      <path d="M19 20.5a8 8 0 0 1 7.9-6.6 8.1 8.1 0 0 1 7.7 5.5 6.9 6.9 0 0 1 6.2 6.8H14.2A6.8 6.8 0 0 1 19 20.5z" fill="${C.cloud}"/>
+      <g stroke="${C.snow}" stroke-width="2.2" stroke-linecap="round">
+        <path d="M18 35v5M15.4 37.5h5.2M24 36v5M21.4 38.5h5.2M30 35v5M27.4 37.5h5.2"/>
+      </g>`);
+    case 'fog': return wrap(`
+      <path d="M19 17.5a8 8 0 0 1 7.9-6.6 8.1 8.1 0 0 1 7.7 5.5 6.9 6.9 0 0 1 6.2 6.8H14.2A6.8 6.8 0 0 1 19 17.5z" fill="${C.cloud2}"/>
+      <g stroke="${C.fog}" stroke-width="2.6" stroke-linecap="round">
+        <path d="M13 31h22M17 37h16M21 43h9"/>
+      </g>`);
+  }
+  return wrap('');
+}
+
+/* ========== 本地模拟数据（字段贴近和风天气 v7：now / daily / hourly / air） ========== */
+const BASE = {
+  city:'南宁',
+  now:{ temp:16, text:'晴', icon:'sun', feels:15, humidity:67, windDir:'北风', windScale:'2',
+        cloud:10, aqi:106, aqiCat:'轻度污染', uv:'6 强', sunrise:'07:08', sunset:'18:00' },
+  days:[ {name:'今天', wd:'周日', text:'晴',    icon:'sun',    tmax:26, tmin:14},
+         {name:'明天', wd:'周一', text:'多云',  icon:'cloudy', tmax:25, tmin:16},
+         {name:'后天', wd:'周二', text:'小雨',  icon:'rain',   tmax:22, tmin:15} ],
+  hours:[ {h:'03时', t:15, icon:'moon',   pop:0},
+          {h:'06时', t:14, icon:'cloudy', pop:0},
+          {h:'09时', t:18, icon:'sun',    pop:0},
+          {h:'12时', t:24, icon:'sun',    pop:10},
+          {h:'15时', t:26, icon:'cloudy', pop:20},
+          {h:'18时', t:20, icon:'overcast', pop:30} ]
+};
+
+/* 四种天气状态（对应和风 icon 100 / 104 / 305 / 302） */
+const STATES = {
+  sunny:  { temp:16, text:'晴',     icon:'sun',     feels:15, humidity:67, windDir:'北风', windScale:'2', cloud:10, aqi:106, aqiCat:'轻度污染', uv:'6 强',
+            days:[{name:'今天',wd:'周日',text:'晴',icon:'sun',tmax:26,tmin:14},{name:'明天',wd:'周一',text:'多云',icon:'cloudy',tmax:25,tmin:16},{name:'后天',wd:'周二',text:'小雨',icon:'rain',tmax:22,tmin:15}],
+            hours:[{h:'03时',t:15,icon:'moon',pop:0},{h:'06时',t:14,icon:'cloudy',pop:0},{h:'09时',t:18,icon:'sun',pop:0},{h:'12时',t:24,icon:'sun',pop:10},{h:'15时',t:26,icon:'cloudy',pop:20},{h:'18时',t:20,icon:'overcast',pop:30}] },
+  cloudy: { temp:21, text:'多云',   icon:'cloudy',  feels:20, humidity:74, windDir:'东南风', windScale:'3', cloud:78, aqi:68, aqiCat:'良', uv:'3 中等',
+            days:[{name:'今天',wd:'周日',text:'多云',icon:'cloudy',tmax:24,tmin:18},{name:'明天',wd:'周一',text:'阴',icon:'overcast',tmax:23,tmin:17},{name:'后天',wd:'周二',text:'阵雨',icon:'rain',tmax:21,tmin:16}],
+            hours:[{h:'03时',t:19,icon:'overcast',pop:10},{h:'06时',t:18,icon:'cloudy',pop:10},{h:'09时',t:21,icon:'cloudy',pop:20},{h:'12时',t:24,icon:'cloudy',pop:20},{h:'15时',t:23,icon:'overcast',pop:40},{h:'18时',t:20,icon:'rain',pop:60}] },
+  rain:   { temp:19, text:'小雨',   icon:'rain',    feels:18, humidity:92, windDir:'东北风', windScale:'3', cloud:96, aqi:42, aqiCat:'优', uv:'1 最弱',
+            days:[{name:'今天',wd:'周日',text:'小雨',icon:'rain',tmax:21,tmin:16},{name:'明天',wd:'周一',text:'中雨',icon:'rain',tmax:20,tmin:15},{name:'后天',wd:'周二',text:'阴',icon:'overcast',tmax:22,tmin:16}],
+            hours:[{h:'03时',t:17,icon:'rain',pop:70},{h:'06时',t:16,icon:'rain',pop:80},{h:'09时',t:18,icon:'rain',pop:75},{h:'12时',t:21,icon:'rain',pop:60},{h:'15时',t:20,icon:'overcast',pop:40},{h:'18时',t:18,icon:'rain',pop:55}] },
+  thunder:{ temp:24, text:'雷阵雨', icon:'thunder', feels:26, humidity:88, windDir:'南风', windScale:'5', cloud:99, aqi:35, aqiCat:'优', uv:'1 最弱',
+            days:[{name:'今天',wd:'周日',text:'雷阵雨',icon:'thunder',tmax:27,tmin:21},{name:'明天',wd:'周一',text:'阵雨',icon:'rain',tmax:26,tmin:20},{name:'后天',wd:'周二',text:'多云',icon:'cloudy',tmax:28,tmin:21}],
+            hours:[{h:'03时',t:23,icon:'overcast',pop:40},{h:'06时',t:22,icon:'rain',pop:65},{h:'09时',t:25,icon:'thunder',pop:85},{h:'12时',t:27,icon:'thunder',pop:90},{h:'15时',t:26,icon:'rain',pop:70},{h:'18时',t:23,icon:'overcast',pop:45}] }
+};
+
+/* ========== 渲染 ========== */
+const $ = id => document.getElementById(id);
+let cur = 'sunny', offline = false, ageMin = 3;
+
+function aqiClass(a){ return a > 100 ? 'pill warn' : 'pill'; }
+
+function drawChart(hours){
+  const w = 340, h = 52, pad = 16, n = hours.length;
+  const ts = hours.map(x => x.t), mn = Math.min(...ts), mx = Math.max(...ts), span = Math.max(1, mx - mn);
+  const pts = hours.map((x,i) => {
+    const px = pad + i * (w - pad*2) / (n - 1);
+    const py = h - 14 - (x.t - mn) / span * (h - 30);
+    return [px, py];
+  });
+  const line = pts.map((p,i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = line + ` L${pts[n-1][0].toFixed(1)} ${h} L${pts[0][0].toFixed(1)} ${h} Z`;
+  $('chart').innerHTML = `<svg viewBox="0 0 340 52" fill="none">
+    <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4FD3A6" stop-opacity=".28"/><stop offset="1" stop-color="#4FD3A6" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#ag)"/>
+    <path d="${line}" stroke="#4FD3A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="#142F28" stroke="#4FD3A6" stroke-width="2"/>
+      <text x="${p[0].toFixed(1)}" y="${(p[1]-8).toFixed(1)}" fill="#8BA59B" font-size="11" text-anchor="middle">${hours[i].t}°</text>`).join('')}
+  </svg>`;
+}
+
+function render(){
+  const d = STATES[cur];
+  $('wicon').innerHTML = ic(d.icon, 54);
+  $('temp').innerHTML = `${d.temp}<span class="deg">°</span>`;
+  $('cond').textContent = d.text;
+  $('feels').textContent = `体感 ${d.feels}° · 云量 ${d.cloud}%`;
+  $('p-hum').textContent = d.humidity + '%';
+  $('p-wind').textContent = `${d.windDir} ${d.windScale} 级`;
+  $('p-aqi').textContent = `${d.aqi} ${d.aqiCat}`;
+  $('p-aqi-pill').className = 'pill' + (d.aqi > 100 ? ' warn' : '');
+  $('sunrise').textContent = '07:08'; $('sunset').textContent = '18:00'; $('uv').textContent = d.uv;
+  drawChart(d.hours);
+
+  $('daybox').innerHTML = d.days.map((x,i) => `
+    <div class="drow" style="top:${40 + i*44}px">
+      <div class="dname">${x.name}<span>${x.wd}</span></div>
+      <div class="di">${ic(x.icon, 26)}</div>
+      <div class="dtxt">${x.text}</div>
+      <div class="dtemp">${x.tmax}°<i>/</i>${x.tmin}°</div>
+    </div>`).join('');
+
+  $('hstrip').innerHTML = d.hours.map(x => `
+    <div class="hcell">
+      <div class="hh">${x.h}</div>
+      <div class="hi">${ic(x.icon, 24)}</div>
+      <div class="ht">${x.t}°</div>
+      <div class="hp${x.pop ? '' : ' zero'}">${x.pop ? x.pop + '%' : '—'}</div>
+    </div>`).join('');
+
+  // 离线态
+  if (offline){
+    $('sub').textContent = `${BASE.city} · 离线 · ${ageMin} 分钟前的数据`;
+    $('sub').className = 'abs stale';
+    $('srctxt').textContent = '连不上和风接口 · 显示的是缓存数据';
+    $('srcdot').style.background = '#E0884B';
+    $('retry').style.display = 'block';
+  } else {
+    $('sub').textContent = `${BASE.city} · ${ageMin <= 0 ? '刚刚' : ageMin + ' 分钟前'}`;
+    $('sub').className = 'abs';
+    $('srctxt').textContent = `和风天气 · ${ageMin <= 0 ? '刚刚' : ageMin + ' 分钟前'}更新 · 每 10 分钟刷新`;
+    $('srcdot').style.background = '#8FBF9F';
+    $('retry').style.display = 'none';
+  }
+}
+
+/* ========== 交互 ========== */
+function doRefresh(){
+  const btn = $('refresh');
+  btn.classList.add('loading');
+  setTimeout(() => {
+    btn.classList.remove('loading');
+    offline = false; ageMin = 0;
+    render();
+  }, 720);
+}
+$('refresh').onclick = doRefresh;
+$('retry').onclick = doRefresh;
+$('back').onclick = () => { $('back').style.transform = 'scale(.9)'; setTimeout(()=>$('back').style.transform='', 130); };
+
+document.querySelectorAll('#ctrl button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('#ctrl button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    if (b.dataset.st === 'offline'){ offline = true; ageMin = 12; }
+    else { offline = false; ageMin = 3; cur = b.dataset.st; }
+    render();
+  };
+});
+
+/* 4.3 寸画布等比缩放：800 宽恒定 1:1，窗口更窄时整体缩小，不改变内部布局 */
+function fit(){
+  const scale = Math.min(1, (window.innerWidth - 40) / 800, (window.innerHeight - 150) / 480);
+  const w = $('wrap');
+  w.style.transform = `scale(${scale})`;
+  w.style.height = (480 * scale) + 'px';
+  w.style.width  = (800 * scale) + 'px';
+  const screen = $('screen');
+  screen.style.transformOrigin = 'top left';
+  screen.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fit);
+fit();
+render();
+</script>
+</body>
+</html>
