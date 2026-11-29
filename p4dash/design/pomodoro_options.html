@@ -64,20 +64,21 @@
   .chip.on{background:var(--soft);border-color:#BBDCCB;color:var(--accent);font-weight:600}
   .chip:active{transform:scale(.97)}
 
-  /* ===== 方案 1：大圆环 + 右侧控制 ===== */
+  /* ===== 方案 1：大圆环 + 右侧控制（卡 16,80 428×384） ===== */
   #opt1 .ringcard{left:16px;top:80px;width:428px;height:384px}
-  #opt1 .ring{position:absolute;left:60px;top:42px;width:340px;height:340px}
-  #opt1 .time{position:absolute;left:16px;top:0;width:428px;text-align:center;font-size:76px;font-weight:300;
-    letter-spacing:-3px;line-height:1;top:150px}
-  #opt1 .st{position:absolute;left:16px;top:246px;width:428px;text-align:center;font-size:14px;color:var(--muted)}
-  #opt1 .round{position:absolute;left:16px;top:272px;width:428px;display:flex;justify-content:center;gap:8px}
+  #opt1 .ring{position:absolute;left:70px;top:112px;width:320px;height:320px}
+  #opt1 .time{position:absolute;left:16px;top:236px;width:428px;text-align:center;font-size:72px;font-weight:300;
+    letter-spacing:-3px;line-height:1}
+  #opt1 .st{position:absolute;left:16px;top:326px;width:428px;text-align:center;font-size:13.5px;color:var(--muted)}
+  #opt1 .round{position:absolute;left:16px;top:356px;width:428px;display:flex;justify-content:center;gap:8px}
   #opt1 .dot{width:8px;height:8px;border-radius:50%;background:#E2E8E4}
   #opt1 .dot.on{background:var(--accent)}
   #opt1 .side{left:456px;top:80px;width:328px;height:384px}
-  #opt1 .main{left:472px;top:96px;width:296px;height:76px;font-size:20px}
-  #opt1 .ctrl{left:472px;top:184px;width:140px;height:52px}
-  #opt1 .skip{left:628px;top:184px;width:140px;height:52px}
-  #opt1 .plabel{position:absolute;left:472px;top:250px;font-size:12.5px;color:var(--faint);letter-spacing:.3px}
+  #opt1 .main{left:472px;top:104px;width:296px;height:80px;font-size:20px}
+  #opt1 .ctrl{left:472px;top:200px;width:140px;height:54px}
+  #opt1 .skip{left:628px;top:200px;width:140px;height:54px}
+  #opt1 .plabel{position:absolute;left:472px;top:272px;font-size:12.5px;color:var(--faint);letter-spacing:.3px}
+  #opt1 .hint{position:absolute;left:472px;top:412px;width:296px;font-size:12px;color:var(--faint);line-height:1.5}
 
   /* ===== 方案 2：横向仪表（大字卡 → 进度轨 → 控件卡） ===== */
   #opt2 .top{left:16px;top:80px;width:768px;height:140px}
@@ -87,8 +88,9 @@
   #opt2 .big.break{color:#B4651F}
   #opt2 .meta{position:absolute;left:348px;top:72px;width:168px;font-size:12.5px;color:var(--muted);line-height:1.5}
   #opt2 .meta2{position:absolute;left:348px;top:106px;width:168px;font-size:12.5px;color:var(--faint)}
-  #opt2 .bar{position:absolute;left:16px;top:224px;width:768px;height:8px;border-radius:4px;background:#E7EBE8;overflow:hidden}
-  #opt2 .fill{height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,#2E8A72,#4FD3A6);
+  #opt2 .bar{position:absolute;left:16px;top:222px;width:768px;height:10px;border-radius:5px;background:#DCE3DE;
+    overflow:hidden}
+  #opt2 .fill{height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#2E8A72,#4FD3A6);
     transition:width 1s linear}
   #opt2 .bottom{left:16px;top:248px;width:768px;height:216px}
   #opt2 .chip{width:158px;top:268px}
@@ -97,26 +99,28 @@
   #opt2 .skip{left:594px;top:332px;width:174px;height:64px}
   #opt2 .hint{position:absolute;left:34px;top:414px;font-size:12.5px;color:var(--faint)}
 
-  /* ===== 方案 3：深色沉浸 ===== */
-  #opt3 .hero{left:16px;top:80px;width:520px;height:384px;border-radius:18px;overflow:hidden;
+  /* ===== 方案 3：深色沉浸 =====
+     注意：hero 是 position:absolute，里面的坐标都是 **hero 内相对坐标**；
+     hero 在屏幕 (16,80) 520×384。屏幕坐标 = 相对坐标 + (16,80)。 */
+  #opt3 .hero{position:absolute;left:16px;top:80px;width:520px;height:384px;border-radius:18px;overflow:hidden;
     background:linear-gradient(155deg,var(--hero),var(--hero2) 80%,#1E443A);color:var(--hero-ink)}
   #opt3 .hero .glow{position:absolute;width:320px;height:320px;right:-120px;top:-130px;border-radius:50%;
     background:radial-gradient(circle,rgba(79,211,166,.18),rgba(79,211,166,0) 68%)}
-  #opt3 .ring{position:absolute;left:116px;top:26px;width:320px;height:320px}
-  #opt3 .time{position:absolute;left:16px;top:122px;width:520px;text-align:center;font-size:88px;font-weight:300;
-    letter-spacing:-4px;line-height:1;color:var(--hero-ink)}
-  #opt3 .st{position:absolute;left:16px;top:234px;width:520px;text-align:center;font-size:15px;color:var(--hero-mint)}
-  #opt3 .hint{position:absolute;left:16px;top:260px;width:520px;text-align:center;font-size:12.5px;color:var(--hero-mute)}
-  #opt3 .main{left:48px;top:352px;width:216px;height:76px;border-radius:38px;background:var(--hero-mint);
-    border:0;color:#0E2A22;font-size:20px;font-weight:700}
-  #opt3 .reset{background:#2E6352 !important;border-color:#4E9179 !important;left:280px;top:352px;width:104px;height:76px;border-radius:38px;background:var(--hero-pill);
-    border:1px solid #2C574C;color:var(--hero-ink);font-size:16px}
-  #opt3 .skip{background:#2E6352 !important;border-color:#4E9179 !important;left:400px;top:352px;width:104px;height:76px;border-radius:38px;background:var(--hero-pill);
-    border:1px solid #2C574C;color:var(--hero-ink);font-size:16px}
-  #opt3 .side{left:552px;top:80px;width:232px;height:384px;padding:14px}
-  #opt3 .sph{position:absolute;left:14px;top:12px;font-size:12.5px;color:var(--muted)}
+  #opt3 .ring{position:absolute;left:126px;top:10px;width:268px;height:268px}     /* 屏幕 142,90 */
+  #opt3 .time{position:absolute;left:0;top:106px;width:520px;text-align:center;font-size:76px;font-weight:300;
+    letter-spacing:-4px;line-height:1;color:var(--hero-ink)}                        /* 屏幕 208 */
+  #opt3 .st{position:absolute;left:0;top:192px;width:520px;text-align:center;font-size:15px;color:var(--hero-mint)}
+  #opt3 .hint{position:absolute;left:0;top:216px;width:520px;text-align:center;font-size:12.5px;color:var(--hero-mute)}
+  #opt3 .main{left:32px;top:292px;width:216px;height:76px;border-radius:38px;background:var(--hero-mint);
+    border:0;color:#0E2A22;font-size:20px;font-weight:700}                          /* 屏幕 48,356 */
+  #opt3 .reset{left:264px;top:292px;width:104px;height:76px;border-radius:38px;background:#2E6352;
+    border:1px solid #4E9179;color:var(--hero-ink);font-size:16px}
+  #opt3 .skip{left:384px;top:292px;width:104px;height:76px;border-radius:38px;background:#2E6352;
+    border:1px solid #4E9179;color:var(--hero-ink);font-size:16px}
+  #opt3 .side{left:552px;top:80px;width:232px;height:384px}
+  #opt3 .sph{position:absolute;left:566px;top:96px;font-size:12.5px;color:var(--muted)}
   #opt3 .chip{left:566px;width:204px;height:48px;border-radius:14px;font-size:15px}
-  #opt3 .today{position:absolute;left:566px;top:392px;width:204px;font-size:12.5px;color:var(--faint);text-align:center}
+  #opt3 .today{position:absolute;left:566px;top:380px;width:204px;font-size:12.5px;color:var(--faint);text-align:center}
 
   /* 页面外控制条 */
   #ctrl{display:flex;gap:8px;align-items:center;color:#cfd8d4;font-size:12.5px;flex-wrap:wrap;justify-content:center}
@@ -239,7 +243,8 @@ function renderOpt1(){
     <div class="btn ghost skip" data-act="skip">跳过</div>
     <div class="plabel">预设时长</div>
     ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}"
-        style="left:${472 + (i%2)*152}px;top:${286 + Math.floor(i/2)*56}px;width:144px">${p.label}</div>`).join('')}`;
+        style="left:${472 + (i%2)*152}px;top:${296 + Math.floor(i/2)*56}px;width:144px">${p.label}</div>`).join('')}
+    <div class="hint">时间到会响铃（复用闹钟全屏响铃层）<br>点预设可随时换阶段与时长</div>`;
 }
 
 function renderOpt2(){
@@ -248,7 +253,7 @@ function renderOpt2(){
     <div class="big${S.phase==='break'?' break':''}">${phaseText()}</div>
     <div class="meta">共 ${Math.round(S.total/60)} 分钟<br>今天第 ${S.done + (S.phase==='focus'?1:0)} 个番茄</div>
     <div class="meta2">${S.running ? '计时中 · 已用 ' + Math.round(100-pct()) + '%' : (S.left===S.total ? '待开始 · 点开始计时' : '已暂停 · 已用 ' + Math.round(100-pct()) + '%')}</div>
-    <div class="bar"><div class="fill" style="width:${pct()}%"></div></div>
+    <div class="bar"><div class="fill" style="width:${100-pct()}%"></div></div>
     <div class="card bottom"></div>
     ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}"
         style="left:${34 + i*188}px">${p.label}</div>`).join('')}
@@ -270,7 +275,7 @@ function renderOpt3(){
     </div>
     <div class="card side"></div>
     <div class="sph">预设</div>
-    ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}" style="top:${94+i*58}px">${p.label}</div>`).join('')}
+    ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}" style="top:${124+i*58}px">${p.label}</div>`).join('')}
     <div class="today">今天已完成 ${S.done} 个番茄</div>`;
 }
 
@@ -321,13 +326,17 @@ document.getElementById('back').onclick = () => {
 };
 
 function fit(){
-  const s = Math.min(1, (window.innerWidth-40)/800, (window.innerHeight-170)/480);
+  // 能 1:1 就不缩放：非整数缩放会让 1px 边框和文字发虚，看着像"错位"
+  let s = Math.min((window.innerWidth-40)/800, (window.innerHeight-180)/480);
+  if (s >= 0.97) s = 1; else s = Math.floor(s*20)/20;
   const sc = document.getElementById('screen');
-  sc.style.transform = `scale(${s})`;
+  sc.style.transform = s === 1 ? 'none' : `scale(${s})`;
   const w = document.getElementById('wrap');
   w.style.width = (800*s)+'px'; w.style.height = (480*s)+'px';
 }
 window.addEventListener('resize', fit);
+window.addEventListener('load', fit);
+if (window.ResizeObserver) { new ResizeObserver(fit).observe(document.documentElement); }
 fit(); paint();
 </script>
 </body>
