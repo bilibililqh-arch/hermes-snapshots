@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>日历 · 三套方案（800×480 原型）</title>
+<style>
+  :root{
+    --bg-top:#F7F5EF; --bg-bot:#E7EEF0; --card:#FFFFFF; --line:#E6E4DA; --soft:#F2F7F3;
+    --ink:#16332C; --muted:#7F8D87; --faint:#AFBAB4;
+    --accent:#1E6F5C; --warm:#E0884B; --blue:#3C7DD9;
+    --hero:#142F28; --hero2:#1B3B33; --hero-ink:#F4F2EC; --hero-mute:#8BA59B; --hero-mint:#4FD3A6; --hero-pill:#1D3E35;
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#2a2f2d;color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px;padding:18px 0}
+  #wrap{transform-origin:top center}
+  #screen{position:relative;width:800px;height:480px;overflow:hidden;border-radius:22px;
+    background:linear-gradient(160deg,var(--bg-top) 0%,#F2F1EA 52%,var(--bg-bot) 100%);
+    box-shadow:0 26px 60px rgba(0,0,0,.42);transform-origin:top left}
+  .abs{position:absolute}
+  .hidden{display:none !important}
+
+  /* 顶栏（三套共用规范） */
+  #back{left:16px;top:10px;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #back:active{transform:scale(.93)}
+  #title{left:76px;top:8px;font-size:18px;font-weight:600;letter-spacing:.4px}
+  #sub{left:76px;top:36px;font-size:13px;color:var(--muted);white-space:nowrap}
+  #today{left:392px;top:12px;width:96px;height:34px;border-radius:17px;background:var(--accent);color:#fff;
+    border:0;font-size:15px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+  #today:active{transform:scale(.96)}
+
+  /* 常驻卡片 ui_dock 占位（真机：248×56 @540,12，保留区 528,0-800,64） */
+  #dockres{left:528px;top:0;width:272px;height:64px;border:1px dashed rgba(30,111,92,.35);border-radius:10px;
+    border-top:0;border-right:0;background:repeating-linear-gradient(135deg,rgba(30,111,92,.035) 0 6px,transparent 6px 12px);
+    pointer-events:none}
+  #dockres .tag{position:absolute;left:4px;top:1px;font-size:9px;color:rgba(30,111,92,.55);white-space:nowrap}
+  #dock{left:540px;top:12px;width:248px;height:56px;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#FDFDFB);
+    border:1px solid #E4E2D7;box-shadow:0 6px 16px rgba(147,163,155,.30);display:flex;align-items:center;
+    padding-left:4px;gap:9px;pointer-events:none}
+  #dock .ball{width:48px;height:48px;border-radius:50%;flex:0 0 48px;position:relative;
+    background:radial-gradient(circle at 34% 30%,#6FE0B4,#25A37E 62%,#1B7A5E);box-shadow:inset 0 -3px 6px rgba(0,0,0,.12)}
+  #dock .ball i{position:absolute;width:6px;height:8px;border-radius:50%;background:#0E2A22;top:15px}
+  #dock .ball i.l{left:13px} #dock .ball i.r{left:29px}
+  #dock .ball u{position:absolute;left:15px;top:29px;width:18px;height:7px;border-radius:0 0 10px 10px;background:#0E2A22;opacity:.8}
+  #dock .info{display:flex;flex-direction:column;justify-content:center;gap:3px}
+  #dock .info b{font-size:13px;color:#2A3B35;font-weight:600}
+  #dock .info span{font-size:10.5px;color:#9AA6A0}
+
+  /* 通用卡片 */
+  .card{position:absolute;background:var(--card);border:1px solid #EFECE2;border-radius:var(--r);
+    box-shadow:0 6px 18px rgba(22,51,44,.05)}
+  .wk{position:absolute;font-size:12.5px;color:var(--muted);text-align:center}
+  .wk.we{color:var(--warm)}
+
+  /* ============ 方案 1：左月历 + 右详情 ============ */
+  #opt1 .cal{left:16px;top:80px;width:428px;height:384px}
+  #opt1 .mtitle{position:absolute;left:18px;top:12px;font-size:20px;font-weight:600}
+  #opt1 .navb{position:absolute;width:34px;height:30px;border-radius:15px;background:#F4F7F4;border:1px solid #E7EDE8;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:#2A3B35;font-size:16px}
+  #opt1 .navb:active{transform:scale(.94)}
+  .cell{position:absolute;border-radius:11px;display:flex;flex-direction:column;justify-content:center;
+    align-items:flex-start;padding:4px 0 4px 8px;cursor:pointer}
+  .cell .d{font-size:16px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+  .cell .l{font-size:10.5px;color:var(--muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
+  .cell.sel{background:var(--accent);color:#fff}
+  .cell.sel .l{color:#CFE8DE}
+  .cell.hol .l{color:var(--warm)}
+  .cell.out{opacity:.38;cursor:default}
+  #opt1 .det{left:456px;top:80px;width:328px;height:384px;padding:0}
+  #opt1 .dn{position:absolute;left:18px;top:14px}
+  #opt1 .dw{position:absolute;left:18px;top:66px;margin:0}
+  #opt1 .dl{position:absolute;left:18px;top:94px;margin:0}
+  #opt1 .chip{position:absolute;left:18px;top:122px;margin:0}
+  #opt1 .hr{position:absolute;left:18px;top:158px;width:292px;margin:0}
+  #opt1 .st{position:absolute;left:18px;top:172px;margin:0}
+  #opt1 .evlist{position:absolute;left:18px;top:192px;width:292px}
+  #opt1 .dn{font-size:44px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+  #opt1 .dw{font-size:14px;color:var(--muted);margin-top:6px}
+  #opt1 .dl{font-size:14px;color:var(--ink);margin-top:14px}
+  #opt1 .chip{display:inline-block;height:24px;line-height:24px;padding:0 10px;border-radius:12px;
+    background:#FDF0E6;color:#B4651F;font-size:12px;margin-top:10px}
+  #opt1 .hr{height:1px;background:#EFECE2;margin:16px 0 12px}
+  #opt1 .st{font-size:12.5px;color:var(--muted);letter-spacing:.3px;margin-bottom:8px}
+  .ev{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px dashed #F0EEE6}
+  .ev .t{font-size:12.5px;color:var(--accent);font-variant-numeric:tabular-nums;flex:0 0 42px}
+  .ev .n{font-size:13.5px;color:#2A3B35;flex:1;white-space:nowrap;overflow:hidden}
+  .ev .n.done{color:var(--faint);text-decoration:line-through}
+  .empty{font-size:12.5px;color:var(--faint);padding:10px 0}
+
+  /* ============ 方案 2：极简大字 ============ */
+  #opt2 .hero{left:16px;top:80px;width:520px;height:384px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(155deg,var(--hero),var(--hero2) 78%,#1E443A);color:var(--hero-ink)}
+  #opt2 .hero .glow{position:absolute;width:300px;height:300px;right:-110px;top:-120px;border-radius:50%;
+    background:radial-gradient(circle,rgba(79,211,166,.20),rgba(79,211,166,0) 68%)}
+  #opt2 .ym{position:absolute;left:28px;top:24px;font-size:15px;color:var(--hero-mute);letter-spacing:.5px}
+  #opt2 .big{position:absolute;left:28px;top:58px;font-size:88px;line-height:1;font-weight:300;
+    letter-spacing:-3px;font-variant-numeric:tabular-nums}
+  #opt2 .wd{position:absolute;left:30px;top:162px;font-size:24px;font-weight:600}
+  #opt2 .lu{position:absolute;left:30px;top:198px;font-size:15px;color:var(--hero-mute)}
+  #opt2 .nx{position:absolute;left:30px;bottom:26px;font-size:14px;color:var(--hero-mint)}
+  #opt2 .nb{position:absolute;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.30);display:flex;align-items:center;justify-content:center;cursor:pointer;
+    color:#F4F2EC;font-size:17px;line-height:1;top:18px}
+  #opt2 .nb:active{background:rgba(255,255,255,.26)}
+  #opt2 .nb:active{transform:scale(.94)}
+  #opt2 .lst{left:552px;top:80px;width:232px;height:384px;padding:14px}
+  #opt2 .lst .h{font-size:13px;color:var(--muted);margin-bottom:10px}
+  #opt2 .li{display:flex;gap:6px;align-items:baseline;padding:7px 0;border-bottom:1px dashed #F0EEE6}
+  #opt2 .li:last-child{border-bottom:0}
+  #opt2 .li .dd{font-size:11.5px;color:var(--faint);flex:0 0 38px;font-variant-numeric:tabular-nums}
+  #opt2 .li .tt{font-size:12.5px;color:#2A3B35;white-space:nowrap;overflow:hidden}
+
+  /* ============ 方案 3：全宽月历 + 底部条 ============ */
+  #opt3 .cal{left:16px;top:80px;width:768px;height:316px}
+  #opt3 .mtitle{position:absolute;left:18px;top:10px;font-size:19px;font-weight:600}
+  #opt3 .cnt{position:absolute;right:118px;top:14px;font-size:12.5px;color:var(--faint)}
+  #opt3 .navb{position:absolute;width:34px;height:30px;border-radius:15px;background:#F4F7F4;border:1px solid #E7EDE8;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:#2A3B35;font-size:16px;top:8px}
+  #opt3 .row{position:absolute;height:42px;border-radius:10px;display:flex;align-items:center;gap:8px;
+    padding:0 10px;cursor:pointer}
+  #opt3 .row .d{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;flex:0 0 24px}
+  #opt3 .row .l{font-size:11px;color:var(--muted);flex:1;white-space:nowrap;overflow:hidden}
+  #opt3 .row .dot{width:5px;height:5px;border-radius:50%;background:var(--warm);flex:0 0 5px}
+  #opt3 .row.today{box-shadow:inset 0 0 0 2px var(--accent)}
+  #opt3 .row.sel{background:var(--accent)}
+  #opt3 .row.sel .d,#opt3 .row.sel .l{color:#fff}
+  #opt3 .row.sel .l{color:#CFE8DE}
+  #opt3 .bar{left:16px;top:404px;width:768px;height:60px;display:flex;align-items:center;gap:14px;padding:0 18px}
+  #opt3 .bar .d{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+  #opt3 .bar .m{font-size:13px;color:var(--muted)}
+  #opt3 .bar .sep{width:1px;height:26px;background:#EFECE2}
+  #opt3 .bar .evs{display:flex;gap:8px;flex:1;overflow:hidden}
+  #opt3 .mini{height:26px;line-height:26px;padding:0 10px;border-radius:13px;background:var(--soft);
+    font-size:12px;color:#33463F;white-space:nowrap}
+
+  /* 画布外控制条 */
+  #ctrl{display:flex;gap:8px;align-items:center;color:#cfd8d4;font-size:12.5px;flex-wrap:wrap;justify-content:center}
+  #ctrl .lb{opacity:.7}
+  #ctrl button{height:32px;padding:0 15px;border-radius:16px;border:1px solid #46514d;background:#333b38;color:#dfe7e3;
+    font-size:13px;cursor:pointer;font-family:inherit}
+  #ctrl button.on{background:#1E6F5C;border-color:#2E8A72;color:#fff}
+  #note{font-size:11.5px;color:#8b968f}
+</style>
+</head>
+<body>
+
+<div id="wrap"><div id="screen">
+
+  <div class="abs" id="back">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M12.4 4.2 6.6 10l5.8 5.8" stroke="#16332C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="abs" id="title">日历</div>
+  <div class="abs" id="sub"></div>
+  <button class="abs" id="today">今天</button>
+
+  <!-- 常驻卡片占位 -->
+  <div class="abs" id="dockres"><span class="tag">ui_dock 保留区</span></div>
+  <div class="abs" id="dock">
+    <div class="ball"><i class="l"></i><i class="r"></i><u></u></div>
+    <div class="info"><b>常驻卡 248×56</b><span>@ 540,12 · R22</span></div>
+  </div>
+
+  <div class="abs hidden" id="opt1"></div>
+  <div class="abs hidden" id="opt2"></div>
+  <div class="abs hidden" id="opt3"></div>
+
+</div></div>
+
+<div id="ctrl">
+  <span class="lb">方案：</span>
+  <button data-opt="1" class="on">1 · 左右分栏</button>
+  <button data-opt="2">2 · 极简大字</button>
+  <button data-opt="3">3 · 紧凑月历</button>
+  <span class="lb" style="margin-left:8px">（点日期看选中态与当天日程，‹ › 翻月）</span>
+</div>
+<div id="note">农历取自浏览器内置中国农历（Intl chinese calendar，真实换算）；日程为演示数据；画布 800×480，1:1 真机排布。</div>
+
+<script>
+/* ================= 真实农历（浏览器内置） ================= */
+const LUNAR_M = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+const LUNAR_D = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
+                 '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+                 '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+const FEST = { '1-1':'春节', '1-15':'元宵', '5-5':'端午', '7-7':'七夕', '8-15':'中秋', '9-9':'重阳' };
+let fmtCN;
+try { fmtCN = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {month:'numeric', day:'numeric'}); } catch(e) { fmtCN = null; }
+
+function lunarOf(d){
+  if (!fmtCN) return {m:0,d:0,text:'',label:''};
+  const parts = fmtCN.formatToParts(d);
+  const m = parseInt((parts.find(p=>p.type==='month')||{}).value || '0', 10);
+  const day = parseInt((parts.find(p=>p.type==='day')||{}).value || '0', 10);
+  const isLeap = false;   /* Intl 的 month 值已含闰月信息（同一数字），这里不细分 */
+  const text = day === 1 ? (LUNAR_M[m-1] + '月') : (LUNAR_D[day-1] || '');
+  return {m, d: day, text, label: FEST[m + '-' + day] || (day === 1 ? (LUNAR_M[m-1] + '月') : '')};
+}
+
+/* ================= 演示日程 ================= */
+const EVENTS = {
+  '2026-11-29': [ {t:'09:30', n:'项目评审 · 天气模块'}, {t:'14:00', n:'和供应商对接口'}, {t:'20:00', n:'复盘：崩溃排查'} ],
+  '2026-11-30': [ {t:'10:00', n:'月度计划会'} ],
+  '2026-12-01': [ {t:'09:00', n:'客户演示'}, {t:'16:30', n:'代码走查'} ],
+  '2026-12-03': [ {t:'11:00', n:'体检'} ],
+  '2026-12-05': [ {t:'15:00', n:'交付 OTA'} ]
+};
+const key = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const evs = d => (EVENTS[key(d)] || []);
+const WD = ['周日','周一','周二','周三','周四','周五','周六'];
+const TODAY = new Date(2026, 10, 29);          /* 原型固定"今天"，方便反复对比 */
+
+/* ================= 状态（三套共用，切方案时不丢月份/选中） ================= */
+const S = { y: 2026, m: 11, sel: new Date(2026, 10, 29) };   /* m: 1-12 */
+
+function monthGrid(y, m){
+  const first = new Date(y, m-1, 1);
+  const startW = first.getDay();
+  const days = new Date(y, m, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < 42; i++){
+    const d = new Date(y, m-1, i - startW + 1);
+    cells.push({ d, inMonth: d.getMonth() === m-1 });
+  }
+  return cells;
+}
+const isToday = d => d.getFullYear()===TODAY.getFullYear() && d.getMonth()===TODAY.getMonth() && d.getDate()===TODAY.getDate();
+const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+
+/* 月中某天的节日（优先公历固定节日，其次农历节日） */
+function festOf(d){
+  const md = (d.getMonth()+1) + '-' + d.getDate();
+  const fixed = {'1-1':'元旦','5-1':'劳动节','10-1':'国庆节'};
+  if (fixed[md]) return fixed[md];
+  return lunarOf(d).label;
+}
+
+/* ================= 渲染：方案 1 ================= */
+function renderOpt1(){
+  const cells = monthGrid(S.y, S.m);
+  const CW = 54, CH = 48, GX = 14, GY = 72;
+  let h = `<div class="card cal">
+      <div class="mtitle">${S.y} 年 ${S.m} 月</div>
+      <div class="navb" data-act="prev" style="left:336px;top:10px">‹</div>
+      <div class="navb" data-act="next" style="left:376px;top:10px">›</div>`;
+  ['日','一','二','三','四','五','六'].forEach((w,i)=>{
+    h += `<div class="wk${i===0||i===6?' we':''}" style="left:${GX + i*CW}px;top:50px;width:${CW}px">${w}</div>`;
+  });
+  cells.forEach((c,i)=>{
+    const col = i%7, row = Math.floor(i/7);
+    const lu = lunarOf(c.d), f = festOf(c.d), sel = sameDay(c.d, S.sel);
+    const cls = ['cell'];
+    if (!c.inMonth) cls.push('out');
+    if (isToday(c.d)) cls.push('today');
+    if (sel) cls.push('sel');
+    if (f) cls.push('hol');
+    h += `<div class="${cls.join(' ')}" data-day="${key(c.d)}" style="left:${GX+col*CW}px;top:${GY+row*CH}px;width:${CW-4}px;height:${CH-4}px">
+            <div class="d">${c.d.getDate()}</div>
+            <div class="l">${f || lu.text || ''}</div>
+          </div>`;
+  });
+  h += `</div>`;
+
+  const dv = S.sel, lu = lunarOf(dv), f = festOf(dv), list = evs(dv);
+  h += `<div class="card det">
+      <div class="dn">${dv.getDate()}</div>
+      <div class="dw">${dv.getFullYear()} 年 ${dv.getMonth()+1} 月 · ${WD[dv.getDay()]}</div>
+      <div class="dl">农历${LUNAR_M[lu.m-1]||''}月${LUNAR_D[lu.d-1]||''}</div>
+      ${f ? `<div class="chip">${f}</div>` : ''}
+      <div class="hr"></div>
+      <div class="st">当天日程 ${list.length ? '· ' + list.length + ' 条' : ''}</div>
+      <div class="evlist">${list.length ? list.map(e=>`<div class="ev"><span class="t">${e.t}</span><span class="n">${e.n}</span></div>`).join('')
+                    : `<div class="empty">这天没有日程</div>`}</div>
+    </div>`;
+  return h;
+}
+
+/* ================= 渲染：方案 2 ================= */
+function renderOpt2(){
+  const dv = S.sel, lu = lunarOf(dv), list = evs(dv), all = Object.keys(EVENTS).sort();
+  const next = list.length ? `下一条 ${list[0].t} · ${list[0].n}` : '今天没有安排';
+  let h = `<div class="card hero"><div class="glow"></div>
+      <div class="ym">${dv.getFullYear()} 年 ${dv.getMonth()+1} 月</div>
+      <div class="big">${dv.getDate()}</div>
+      <div class="wd">${WD[dv.getDay()]}</div>
+      <div class="lu">农历${LUNAR_M[lu.m-1]||''}月${LUNAR_D[lu.d-1]||''}${festOf(dv) ? ' · ' + festOf(dv) : ''}</div>
+      <div class="nx">${list.length ? `今天 ${list.length} 条日程 · ` : ''}${next}</div>
+      <div class="nb" data-act="prev" style="right:66px">‹</div>
+      <div class="nb" data-act="next" style="right:24px">›</div>
+    </div>`;
+  h += `<div class="card lst">
+      <div class="h">本月日程 · ${all.filter(k=>k.startsWith(S.y+'-'+String(S.m).padStart(2,'0'))).length} 天有安排</div>
+      ${(() => {
+        const rows = [];
+        all.filter(k=>k.startsWith(S.y+'-'+String(S.m).padStart(2,'0'))).forEach(k=>{
+          const d = new Date(k+'T00:00:00');
+          EVENTS[k].forEach(e=>rows.push({md:`${d.getMonth()+1}/${d.getDate()}`, t:e.t, n:e.n}));
+        });
+        return rows.slice(0,8).map(r=>`<div class="li"><span class="dd">${r.md}</span><span class="tt">${r.t} ${r.n}</span></div>`).join('')
+               || '<div class="empty">这个月没有日程</div>';
+      })()}
+    </div>`;
+  return h;
+}
+
+/* ================= 渲染：方案 3 ================= */
+function renderOpt3(){
+  const cells = monthGrid(S.y, S.m);
+  const CW = 105, CH = 42, GX = 14, GY = 60;
+  const cnt = Object.keys(EVENTS).filter(k=>k.startsWith(S.y+'-'+String(S.m).padStart(2,'0'))).length;
+  let h = `<div class="card cal">
+      <div class="mtitle">${S.y} 年 ${S.m} 月</div>
+      <div class="cnt">本月 ${cnt} 天有安排</div>
+      <div class="navb" data-act="prev" style="left:678px;top:8px">‹</div>
+      <div class="navb" data-act="next" style="left:716px;top:8px">›</div>`;
+  ['日','一','二','三','四','五','六'].forEach((w,i)=>{
+    h += `<div class="wk${i===0||i===6?' we':''}" style="left:${GX+i*CW}px;top:40px;width:${CW}px">${w}</div>`;
+  });
+  cells.forEach((c,i)=>{
+    const col = i%7, row = Math.floor(i/7);
+    const lu = lunarOf(c.d), f = festOf(c.d), has = evs(c.d).length > 0;
+    const cls = ['row'];
+    if (!c.inMonth) cls.push('out');
+    if (isToday(c.d)) cls.push('today');
+    if (sameDay(c.d, S.sel)) cls.push('sel');
+    h += `<div class="${cls.join(' ')}" data-day="${key(c.d)}"
+            style="left:${GX+col*CW}px;top:${GY+row*CH}px;width:${CW-6}px;height:${CH-4}px;${c.inMonth?'':'opacity:.35'}">
+            <span class="d">${c.d.getDate()}</span>
+            <span class="l">${f || lu.text || ''}</span>
+            ${has ? '<span class="dot"></span>' : ''}
+          </div>`;
+  });
+  h += `</div>`;
+
+  const dv = S.sel, lu = lunarOf(dv), list = evs(dv);
+  h += `<div class="card bar">
+      <span class="d">${dv.getMonth()+1}月${dv.getDate()}日</span>
+      <span class="m">${WD[dv.getDay()]} · 农历${LUNAR_M[lu.m-1]||''}月${LUNAR_D[lu.d-1]||''}${festOf(dv)?' · '+festOf(dv):''}</span>
+      <span class="sep"></span>
+      <span class="evs">${list.length ? list.slice(0,3).map(e=>`<span class="mini">${e.t} ${e.n}</span>`).join('')
+        : '<span class="m">这天没有日程</span>'}</span>
+    </div>`;
+  return h;
+}
+
+/* ================= 交互 ================= */
+let cur = 1;
+function paint(){
+  document.getElementById('opt1').classList.toggle('hidden', cur!==1);
+  document.getElementById('opt2').classList.toggle('hidden', cur!==2);
+  document.getElementById('opt3').classList.toggle('hidden', cur!==3);
+  const map = {1:renderOpt1, 2:renderOpt2, 3:renderOpt3};
+  const box = document.getElementById('opt'+cur);
+  box.innerHTML = map[cur]();
+
+  const lu = lunarOf(S.sel);
+  document.getElementById('sub').textContent =
+    `${S.sel.getFullYear()} 年 ${S.sel.getMonth()+1} 月 ${S.sel.getDate()} 日 · ${WD[S.sel.getDay()]} · 农历${LUNAR_M[lu.m-1]||''}月${LUNAR_D[lu.d-1]||''}`;
+
+  box.querySelectorAll('[data-act]').forEach(el=>{
+    el.onclick = ev => {
+      ev.stopPropagation();
+      step(el.dataset.act === 'prev' ? -1 : 1);
+    };
+  });
+  box.querySelectorAll('[data-day]').forEach(el=>{
+    el.onclick = ev => {
+      ev.stopPropagation();
+      const [y,m,d] = el.dataset.day.split('-').map(Number);
+      S.sel = new Date(y, m-1, d);
+      /* 点到非本月的日期 → 顺手翻到那个月，体验更像真机 */
+      if (m !== S.m) { S.y = y; S.m = m; }
+      paint();
+    };
+  });
+}
+
+function step(dir){
+  let m = S.m + dir, y = S.y;
+  if (m < 1) { m = 12; y--; }
+  if (m > 12) { m = 1; y++; }
+  S.y = y; S.m = m;
+  paint();
+}
+
+document.getElementById('today').onclick = () => {
+  S.y = TODAY.getFullYear(); S.m = TODAY.getMonth()+1; S.sel = new Date(TODAY);
+  paint();
+};
+document.getElementById('back').onclick = () => {
+  const b = document.getElementById('back');
+  b.style.transform = 'scale(.9)'; setTimeout(()=>b.style.transform='', 130);
+};
+document.querySelectorAll('#ctrl button[data-opt]').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('#ctrl button[data-opt]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    cur = Number(b.dataset.opt);
+    paint();
+  };
+});
+
+/* 画布等比缩放 */
+function fit(){
+  const s = Math.min(1, (window.innerWidth-40)/800, (window.innerHeight-170)/480);
+  const sc = document.getElementById('screen');
+  sc.style.transform = `scale(${s})`;
+  const w = document.getElementById('wrap');
+  w.style.width = (800*s)+'px'; w.style.height = (480*s)+'px';
+}
+window.addEventListener('resize', fit);
+fit(); paint();
+</script>
+</body>
+</html>
