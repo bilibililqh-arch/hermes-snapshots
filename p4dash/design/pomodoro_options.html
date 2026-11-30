@@ -14,7 +14,9 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:#2a2f2d;color:var(--ink);
     font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:12px;padding:18px 0}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;gap:12px;
+    padding:16px 12px 22px;overflow:auto}   /* 不居中：窗口矮时也不会把画布顶出可视区 */
+  #screen{flex:0 0 auto}
   #wrap{transform-origin:top center}
   #screen{position:relative;width:800px;height:480px;overflow:hidden;border-radius:22px;
     background:linear-gradient(160deg,var(--bg-top) 0%,#F2F1EA 52%,var(--bg-bot) 100%);
@@ -82,12 +84,12 @@
 
   /* ===== 方案 2：横向仪表（大字卡 → 进度轨 → 控件卡） ===== */
   #opt2 .top{left:16px;top:80px;width:768px;height:140px}
-  #opt2 .time{position:absolute;left:34px;top:22px;width:300px;text-align:left;font-size:92px;font-weight:300;
+  #opt2 .time{position:absolute;left:17px;top:22px;width:300px;text-align:left;font-size:92px;font-weight:300;
     letter-spacing:-4px;line-height:1}
-  #opt2 .big{position:absolute;left:348px;top:34px;width:168px;font-size:26px;font-weight:600;color:var(--accent);letter-spacing:.5px}
+  #opt2 .big{position:absolute;left:331px;top:34px;width:168px;font-size:26px;font-weight:600;color:var(--accent);letter-spacing:.5px}
   #opt2 .big.break{color:#B4651F}
-  #opt2 .meta{position:absolute;left:348px;top:72px;width:168px;font-size:12.5px;color:var(--muted);line-height:1.5}
-  #opt2 .meta2{position:absolute;left:348px;top:106px;width:168px;font-size:12.5px;color:var(--faint)}
+  #opt2 .meta{position:absolute;left:331px;top:72px;width:168px;font-size:12.5px;color:var(--muted);line-height:1.5}
+  #opt2 .meta2{position:absolute;left:331px;top:106px;width:168px;font-size:12.5px;color:var(--faint)}
   #opt2 .bar{position:absolute;left:16px;top:222px;width:768px;height:10px;border-radius:5px;background:#DCE3DE;
     overflow:hidden}
   #opt2 .fill{height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#2E8A72,#4FD3A6);
@@ -248,11 +250,13 @@ function renderOpt1(){
 }
 
 function renderOpt2(){
-  return `<div class="card top"></div>
-    <div class="time num">${mmss(S.left)}</div>
-    <div class="big${S.phase==='break'?' break':''}">${phaseText()}</div>
-    <div class="meta">共 ${Math.round(S.total/60)} 分钟<br>今天第 ${S.done + (S.phase==='focus'?1:0)} 个番茄</div>
-    <div class="meta2">${S.running ? '计时中 · 已用 ' + Math.round(100-pct()) + '%' : (S.left===S.total ? '待开始 · 点开始计时' : '已暂停 · 已用 ' + Math.round(100-pct()) + '%')}</div>
+  /* 卡内元素写在卡片 div 里面：坐标 = 卡内相对坐标，不会再和顶栏打架 */
+  return `<div class="card top">
+      <div class="time num">${mmss(S.left)}</div>
+      <div class="big${S.phase==='break'?' break':''}">${phaseText()}</div>
+      <div class="meta">共 ${Math.round(S.total/60)} 分钟<br>今天第 ${S.done + (S.phase==='focus'?1:0)} 个番茄</div>
+      <div class="meta2">${S.running ? '计时中 · 已用 ' + Math.round(100-pct()) + '%' : (S.left===S.total ? '待开始 · 点开始计时' : '已暂停 · 已用 ' + Math.round(100-pct()) + '%')}</div>
+    </div>
     <div class="bar"><div class="fill" style="width:${100-pct()}%"></div></div>
     <div class="card bottom"></div>
     ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}"
@@ -326,17 +330,13 @@ document.getElementById('back').onclick = () => {
 };
 
 function fit(){
-  // 能 1:1 就不缩放：非整数缩放会让 1px 边框和文字发虚，看着像"错位"
-  let s = Math.min((window.innerWidth-40)/800, (window.innerHeight-180)/480);
-  if (s >= 0.97) s = 1; else s = Math.floor(s*20)/20;
+  /* 永远 1:1 渲染：非整数缩放会把 1px 边框和文字压到半像素，看着就像错位。
+     窗口不够大时让页面滚动，不做缩放。 */
   const sc = document.getElementById('screen');
-  sc.style.transform = s === 1 ? 'none' : `scale(${s})`;
-  const w = document.getElementById('wrap');
-  w.style.width = (800*s)+'px'; w.style.height = (480*s)+'px';
+  sc.style.transform = 'none';
 }
+
 window.addEventListener('resize', fit);
-window.addEventListener('load', fit);
-if (window.ResizeObserver) { new ResizeObserver(fit).observe(document.documentElement); }
 fit(); paint();
 </script>
 </body>
