@@ -69,12 +69,18 @@
   .ka{position:absolute;font-size:13px;color:var(--muted);letter-spacing:.3px}
   .hintline{position:absolute;font-size:12px;color:var(--faint)}
 
-  /* 方案 3 底部输入条 */
-  #opt3 .bar{left:16px;top:392px;width:768px;height:72px;display:flex;align-items:center;gap:12px;padding:0 16px}
-  #opt3 .inp{flex:1 1 auto;height:44px;border-radius:22px;border:1px solid var(--line);background:#FBFCFA;
-    display:flex;align-items:center;padding:0 16px;color:var(--faint);font-size:15px;cursor:text}
-  #opt3 .send{flex:0 0 96px;height:44px;border-radius:22px;background:var(--accent);color:#fff;font-size:15px;
-    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  /* 方案 3 底部：语音主按钮 + 键盘兜底 */
+  #opt3 .bar{left:16px;top:392px;width:768px;height:72px;padding:0 16px;display:flex;align-items:center;gap:12px}
+  #opt3 .mic{flex:0 0 344px;height:48px;border-radius:24px;background:var(--accent);color:#fff;font-size:15px;
+    display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    box-shadow:0 6px 16px rgba(30,111,92,.22)}
+  #opt3 .mic:active{transform:scale(.98)}
+  #opt3 .mic.listening{background:#C0563C;box-shadow:0 6px 16px rgba(192,86,60,.28)}
+  #opt3 .mic .pulse{width:9px;height:9px;border-radius:50%;background:#fff;animation:pl 1s infinite}
+  @keyframes pl{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  #opt3 .kb{flex:0 0 108px;height:48px;border-radius:24px;background:#fff;border:1px solid var(--line);
+    color:var(--ink);font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+  #opt3 .tip3{flex:1 1 auto;font-size:11.5px;color:var(--faint);line-height:1.5}
 
   /* 统计卡（方案 2） */
   .statbig{position:absolute;text-align:center;font-weight:300;letter-spacing:-1px;font-size:26px;color:var(--ink)}
@@ -169,7 +175,7 @@
   <button data-opt="3">3 · 极简大行</button>
   <span class="lb" style="margin-left:8px">（点行勾选 · 点右侧 × 删除 · 点「新增」填一条）</span>
 </div>
-<div id="note">画布 800×480 1:1；右上 248×56 @(540,12) 为真机常驻卡预留，内容一律从 y=80 起；行高 56~64px，热区 ≥44px。</div>
+<div id="note">画布 800×480 1:1；右上 248×56 @(540,12) 为真机常驻卡预留，内容一律从 y=80 起；行高 64px、热区 ≥48px。新增主路径＝语音（点按钮或点右上小智球，「记一条 明天交电费」），键盘只留作英文/数字兜底。</div>
 
 <script>
 let items = [
@@ -180,6 +186,8 @@ let items = [
   {text:'换机油',        done:true},
 ];
 let cur = 1;
+let s_voice = 'idle';   /* idle | listen */
+const DEMO = ['买牛奶','交房租 12 号前','给路由器刷固件','写周报','取快递'];
 const undone  = () => items.filter(i => !i.done);
 const doneAll = () => items.filter(i => i.done);
 
@@ -264,9 +272,14 @@ function renderOpt3(){
     html += row({i:items.indexOf(o), text:o.text, done:o.done, x:30, y:110+k*68, w:740, h:64,
                  pad:18, tick:28, fs:19});
   });
+  const listening = s_voice === 'listen';
   html += `<div class="card bar">
-      <div class="inp" id="qadd">记点什么…</div>
-      <div class="send" id="qsend">添加</div>
+      <div class="mic${listening?' listening':''}" id="mic">
+        ${listening ? '<span class="pulse"></span><span>在听… 说吧</span>'
+                    : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" stroke="#fff" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span>说一句：记一条 明天交电费</span>'}
+      </div>
+      <div class="kb" id="kb"><span>键盘</span></div>
+      <div class="tip3">中文只能这么说<br>也可以点右上小智球</div>
     </div>`;
   return html;
 }
@@ -289,8 +302,18 @@ function paint(){
   box.querySelectorAll('.del').forEach(el=>{
     el.onclick = ev => { ev.stopPropagation(); items.splice(+el.dataset.del,1); paint(); };
   });
-  const q = box.querySelector('#qadd');   if (q)  q.onclick = openSheet;
-  const qs = box.querySelector('#qsend'); if (qs) qs.onclick = openSheet;
+  const mic = box.querySelector('#mic');
+  if (mic) mic.onclick = () => {
+    if (s_voice === 'listen') return;
+    s_voice = 'listen'; paint();
+    setTimeout(() => {                      /* 原型里模拟一轮「说完 → 识别 → 记上」 */
+      s_voice = 'idle';
+      items.unshift({text: DEMO[Math.floor(Math.random()*DEMO.length)], done:false});
+      paint();
+    }, 1600);
+  };
+  const kb = box.querySelector('#kb');
+  if (kb) kb.onclick = openSheet;
 }
 
 /* ========== 新增弹窗 ========== */
