@@ -31,6 +31,7 @@
     font-size:14px;display:flex;align-items:center;justify-content:center;cursor:pointer;
     box-shadow:0 4px 12px rgba(30,111,92,.22)}
   #mainbtn.water{background:var(--water);box-shadow:0 4px 12px rgba(79,163,217,.25)}
+  #mainbtn.listening{background:#C0563C;box-shadow:0 0 0 6px rgba(192,86,60,.18)}
 
   #dockres{left:528px;top:0;width:272px;height:64px;border:1px dashed rgba(30,111,92,.35);border-radius:10px;
     border-top:0;border-right:0;background:repeating-linear-gradient(135deg,rgba(30,111,92,.035) 0 6px,transparent 6px 12px);
@@ -176,7 +177,7 @@
   <span class="lb" style="margin-left:8px" id="hintxt">（点行删除 / 点「记一笔」新增，可切支出·收入）</span>
 </div>
 <div id="note">画布 800×480 1:1；右上 248×56 @(540,12) 为真机常驻卡预留，内容一律从 y=80 起；行高 56~60px、热区 ≥44px。
-记账两个方案都含「支出/收入」切换与汇总；生活两个方案都含一键打卡、连续天数与喝水。</div>
+记账两个方案都含「支出/收入」切换与汇总；生活两个方案都含一键打卡、连续天数与喝水；新增习惯只走语音（设备没有中文输入法）。</div>
 
 <script>
 /* ================= 数据 ================= */
@@ -305,14 +306,14 @@ function paint(){
   ['finA','finB','lifeA','lifeB'].forEach(k=>document.getElementById(k).classList.toggle('hidden', k!==id));
   document.getElementById('title').textContent = mod==='fin' ? '记账' : '生活';
   const mb = document.getElementById('mainbtn');
-  mb.textContent = mod==='fin' ? '记一笔' : '+ 新习惯';
-  mb.className = 'abs';
+  mb.textContent = mod==='fin' ? '记一笔' : (voice ? '聆听中…' : '🎤 新习惯');
+  mb.className = 'abs' + (mod==='fin' ? '' : (voice ? ' listening' : ''));
   document.getElementById('sub').textContent = mod==='fin'
     ? `支出 ${money(sumOut())} · 收入 ${money(sumIn())} · 结余 ${money(sumIn()-sumOut())}`
     : `今天已完成 ${doneN()} / ${habits.length} · 喝水 ${cups} 杯`;
   document.getElementById('hintxt').textContent = mod==='fin'
     ? '（点行删除 · 点「记一笔」新增，可切支出·收入）'
-    : '（点行打卡/取消 · 点 × 删习惯 · 点「+ 新习惯」新增）';
+    : '（点行打卡/取消 · 点 × 删习惯 · 新增习惯只能语音：点「🎤 新习惯」说「加一个习惯 泡脚」）';
 
   /* 四个方案都即时重绘（内容很少），切方案/切模块不会看到空白或旧数据 */
   const renderers = {finA, finB, lifeA, lifeB};
@@ -326,7 +327,7 @@ function paint(){
     const h=habits[+el.dataset.hab]; h.done=!h.done; h.streak += h.done?1:-1; if(h.streak<0)h.streak=0; paint();});
   box.querySelectorAll('[data-delhab]').forEach(el=>el.onclick=e=>{e.stopPropagation();
     habits.splice(+el.dataset.delhab,1); paint();});
-  box.querySelectorAll('[data-addhabit]').forEach(el=>el.onclick=openHabit);
+  
   const wa = box.querySelector('#waterA') || box.querySelector('#waterB');
   if (wa) wa.onclick = ()=>{ if(cups<8){cups++;paint();} };
   const sb = box.querySelector('#saveB');
@@ -340,11 +341,25 @@ function paint(){
     const pv = box.querySelector('#padval'); if (pv) pv.textContent = (padBuf||'0');
   });
   document.getElementById('mainbtn').onclick = ()=>{
-    if (mod==='fin') openRec(); else openHabit();
+    if (mod==='fin') openRec(); else startVoice('habit');
   };
 }
 
 let padBuf = '';
+let voice = false;                 /* 真机：点按钮 = 小智听 4 秒，说完由服务端调 ai_cap 落库 */
+const VOICE_DEMO = ['泡脚','拉伸 10 分钟','背单词','23:00 前睡觉'];
+function startVoice(kind){
+  if (voice) return;
+  voice = true; paint();
+  setTimeout(()=>{
+    voice = false;
+    if (kind === 'habit'){
+      const n = VOICE_DEMO[Math.floor(Math.random()*VOICE_DEMO.length)];
+      habits.push({name:n, streak:0, done:false});
+    }
+    paint();
+  }, 1500);
+}
 function addRec(t, amt){
   recs.unshift({t, amt, cat: t==='支出'?'其他':'进账', day:'11/29'});
   paint();
@@ -361,14 +376,6 @@ function openRec(){
   seg.style.display='flex'; inp.value=''; inp.placeholder='0.00';
   document.getElementById('inp').parentElement.style.top='150px';
   setSeg();
-  modal.style.display='block'; sheet.style.display='block'; setTimeout(()=>inp.focus(),30);
-}
-function openHabit(){
-  sheetKind='habit';
-  document.getElementById('sh_h').textContent='新增习惯';
-  document.getElementById('sh_hint').textContent='中文请用语音：说「加一个习惯 泡脚」；这里适合英文/数字';
-  seg.style.display='none'; inp.value=''; inp.placeholder='例如：泡脚';
-  document.getElementById('inp').parentElement.style.top='86px';
   modal.style.display='block'; sheet.style.display='block'; setTimeout(()=>inp.focus(),30);
 }
 function setSeg(){
@@ -388,7 +395,6 @@ modal.onclick=closeSheet;
 document.getElementById('ok').onclick=()=>{
   const v=(inp.value||'').trim();
   if(sheetKind==='rec'){ const n=parseFloat(v); if(n>0) addRec(mode,n); }
-  else if(v){ habits.push({name:v, streak:0, done:false}); paint(); }
   closeSheet();
 };
 inp.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('ok').click(); });
