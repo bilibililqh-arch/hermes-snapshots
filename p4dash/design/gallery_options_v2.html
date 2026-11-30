@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>相册 · 方案对比（ESP32-P4 800×480）</title>
+<style>
+  :root{
+    --ink:#22201C; --muted:#6F6A60; --faint:#9C968A;
+    --line:#EFECE2; --card:#FFFFFF; --bg:#F6F4EE;
+    --accent:#3D7A5F; --accent2:#C0563C; --water:#4FA3D9;
+  }
+  *{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+  html,body{margin:0;background:#E9E6DE;color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+  .bar h1{font-size:15px;font-weight:600;margin:0 12px 0 0;letter-spacing:.3px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabs button{border:1px solid #D8D4C8;background:#FFF;color:#4A463E;border-radius:999px;
+    padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:.15s}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(61,122,95,.25)}
+  .tabs button:hover{transform:translateY(-1px)}
+  .hint{font-size:12px;color:#7C776C;margin:2px 0 10px}
+  .hint b{color:#4A463E;font-weight:600}
+  .stage{background:#DAD6CB;padding:14px;border-radius:18px;display:inline-block;
+    box-shadow:inset 0 1px 0 #fff, 0 10px 30px rgba(0,0,0,.10)}
+  /* ================= 画布 800×480，1:1 ================= */
+  .screen{position:relative;width:800px;height:480px;overflow:hidden;border-radius:10px;
+    background:var(--bg);font-size:14px;user-select:none}
+  .screen.dark{background:#0E1114}
+  .el{position:absolute}
+  .round{border-radius:999px}
+  /* 常驻卡预留区（真实位置 540,12,248×56；保留区 528,0 → 800,64） */
+  .reserved{position:absolute;left:528px;top:0;width:272px;height:64px;
+    border:1px dashed rgba(192,86,60,.55);border-radius:10px;pointer-events:none;z-index:60}
+  .reserved::after{content:"常驻卡保留区 (528,0) 272×64";position:absolute;left:6px;bottom:-16px;
+    font-size:9px;color:rgba(192,86,60,.75);letter-spacing:.2px}
+  .dock{position:absolute;left:540px;top:12px;width:248px;height:56px;border-radius:22px;
+    background:linear-gradient(180deg,#2C2A26,#22201C);color:#fff;z-index:61;
+    display:flex;align-items:center;gap:9px;padding:0 14px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+  .dock .mic{width:30px;height:30px;border-radius:50%;background:linear-gradient(160deg,#4E8F72,#3D7A5F);
+    display:grid;place-items:center;flex:0 0 auto}
+  .dock .t1{font-size:12px;font-weight:600;line-height:1.15}
+  .dock .t2{font-size:10px;color:#B9B3A6;line-height:1.2;margin-top:1px}
+  .dock .clk{margin-left:auto;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+
+  /* 顶栏 */
+  .navbar{display:flex;align-items:center;height:54px}
+  .back{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:grid;place-items:center;cursor:pointer}
+  .back svg{width:16px;height:16px;stroke:#22201C;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .h-title{font-size:18px;font-weight:600;letter-spacing:.2px}
+  .h-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* chips */
+  .chip{height:36px;border-radius:999px;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#4A463E;cursor:pointer}
+  .chip.on{background:#2C2A26;border-color:#2C2A26;color:#fff}
+  .chip .n{font-size:11px;opacity:.62}
+  .pager{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+  .pbtn{width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:grid;place-items:center;cursor:pointer}
+  .pbtn svg{width:13px;height:13px;stroke:#22201C;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .pbtn.off{opacity:.35;cursor:default}
+  .ptext{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* 网格卡片 */
+  .tile{position:absolute;border-radius:14px;overflow:hidden;background:#DEDAD0;cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,.06);transition:transform .12s}
+  .tile:hover{transform:translateY(-2px)}
+  .tile .ph{position:absolute;inset:0;background-size:cover;background-position:center}
+  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 7px;color:#fff;font-size:10px;
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.55));display:flex;gap:6px;align-items:center}
+  .tile .cap .nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .tile .badge{position:absolute;right:8px;top:8px;background:rgba(192,86,60,.92);color:#fff;
+    font-size:9px;padding:2px 7px;border-radius:999px;letter-spacing:.3px}
+  .tile .no{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.42);color:#fff;font-size:10px;
+    width:20px;height:20px;border-radius:50%;display:grid;place-items:center}
+
+  /* 空状态 */
+  .empty{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:10px;color:var(--faint);background:rgba(255,255,255,.55);border-radius:14px;
+    border:1px dashed #DAD5C8}
+  .empty .big{font-size:13px;color:#7C776C}
+  .empty .sm{font-size:11px}
+
+  /* 大图页 */
+  .v-top{position:absolute;left:0;top:0;width:800px;height:64px;
+    background:linear-gradient(180deg,rgba(10,12,14,.90),rgba(10,12,14,.30));z-index:40;
+    display:flex;align-items:center;padding:0 16px;gap:12px;color:#fff}
+  .v-top .back{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.20)}
+  .v-top .back svg{stroke:#fff}
+  .v-name{font-size:13px;font-weight:600;max-width:560px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .v-meta{font-size:10px;color:#B9B3A6;margin-top:2px}
+  .v-cnt{position:absolute;left:700px;top:24px;width:84px;text-align:right;font-size:12px;color:#D6D2C7;font-variant-numeric:tabular-nums}
+  .v-dock{position:absolute;left:540px;top:12px;width:248px;height:56px;border-radius:22px;z-index:50;
+    background:linear-gradient(180deg,rgba(44,42,38,.94),rgba(34,32,28,.94));color:#fff;
+    display:flex;align-items:center;gap:9px;padding:0 14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .v-bot{position:absolute;left:0;top:396px;width:800px;height:84px;
+    background:linear-gradient(0deg,rgba(10,12,14,.94),rgba(10,12,14,.10));z-index:40;
+    display:flex;align-items:center;gap:10px;padding:0 16px}
+  .v-arrow{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+  .v-arrow svg{width:18px;height:18px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .v-arrow:hover{background:rgba(255,255,255,.18)}
+  .v-arrow.off{opacity:.3;cursor:default}
+  .film{display:flex;gap:8px;margin:0 auto;align-items:center}
+  .film .f{width:64px;height:48px;border-radius:8px;background-size:cover;background-position:center;
+    opacity:.55;cursor:pointer;border:2px solid transparent;transition:.12s}
+  .film .f.on{opacity:1;border-color:#fff;transform:translateY(-2px)}
+  .v-photo{position:absolute;left:0;top:0;width:800px;height:480px;
+    background-size:contain;background-position:center;background-repeat:no-repeat;z-index:10}
+  .v-dim{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,rgba(0,0,0,0) 40%,rgba(0,0,0,.45));z-index:20;pointer-events:none}
+  .v-load{position:absolute;z-index:35;left:340px;top:216px;width:120px;text-align:center;
+    color:#D6D2C7;font-size:12px;display:none}
+  .spinner{width:26px;height:26px;margin:0 auto 8px;border-radius:50%;
+    border:2px solid rgba(255,255,255,.22);border-top-color:#fff;animation:sp .8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* 双栏（方案 B） */
+  .dual-list{position:absolute;border-radius:14px;background:#fff;border:1px solid var(--line);
+    overflow-y:auto;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+  .dual-list::-webkit-scrollbar{width:6px}
+  .dual-list::-webkit-scrollbar-thumb{background:#D8D4C8;border-radius:999px}
+  .dl-item{position:relative;height:86px;border-radius:10px;overflow:hidden;cursor:pointer;
+    background:#DEDAD0;border:2px solid transparent}
+  .dl-item .ph{position:absolute;inset:0;background-size:cover;background-position:center}
+  .dl-item.on{border-color:var(--accent)}
+  .dl-item .tagno{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.45);color:#fff;
+    font-size:9px;padding:1px 5px;border-radius:6px}
+  .dual-prev{position:absolute;border-radius:14px;background:#0E1114;overflow:hidden}
+  .dual-prev .ph{position:absolute;inset:0;background-size:contain;background-position:center;background-repeat:no-repeat}
+  .dual-prev .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 10px;color:#fff;font-size:11px;
+    background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.72));display:flex;align-items:center;gap:8px}
+  .dual-prev .cap .sz{margin-left:auto;color:#B9B3A6;font-size:10px;font-variant-numeric:tabular-nums}
+  .ghost-btn{height:44px;border-radius:22px;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;color:#4A463E;cursor:pointer}
+  .ghost-btn:active{transform:translateY(1px)}
+  .ghost-btn.dark{background:#22201C;border-color:#22201C;color:#fff}
+  .foot-note{font-size:12px;color:#7C776C;margin-top:14px;line-height:1.75;max-width:860px}
+  .foot-note b{color:#3C3830}
+  .kbd{display:inline-block;border:1px solid #D8D4C8;background:#fff;border-radius:5px;
+    padding:0 5px;font-size:11px;color:#4A463E;font-family:ui-monospace,monospace}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:#7C776C;margin:10px 0 0}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <h1>相册 · 方案对比</h1>
+    <div class="tabs" id="tabs">
+      <button data-s="A" class="on">方案 A · 网格 + 沉浸大图</button>
+      <button data-s="B">方案 B · 主从双栏</button>
+    </div>
+  </div>
+  <div class="hint">
+    交互：<b>点缩略图</b> 打开大图 · 大图页 <b>‹ ›</b> 或键盘 <span class="kbd">←</span><span class="kbd">→</span> 切图 · <span class="kbd">Esc</span> 返回
+    · 点底部胶片条直接跳转
+  </div>
+  <div class="stage"><div class="screen" id="screen"></div></div>
+  <div class="legend">
+    <span><i class="dot" style="background:#EFECE2;border:1px solid #DDD8CA"></i>虚线 = 常驻卡保留区 (528,0)-(800,64)</span>
+    <span><i class="dot" style="background:#2C2A26"></i>实心胶囊 = 常驻卡本体 (540,12,248×56) R22 · 大图页隐藏</span>
+    <span><i class="dot" style="background:#C0563C"></i>「大图」标记 = 4~12 MP、原图 2~6 MB 的照片</span>
+  </div>
+  <div class="foot-note" id="note"></div>
+</div>
+
+<script>
+/* ---------------- 假照片：纯内联 SVG（离线可用） ---------------- */
+const PALETTES = [
+  ["#F3C98B","#C97B4A","#5A3A2A"], ["#9FC4D8","#4E7E96","#1F3A48"],
+  ["#E7B7C0","#B06A7E","#4A2A34"], ["#C9D8A8","#7C9A5C","#33452A"],
+  ["#D8C7F0","#8B6FB0","#3A2C50"], ["#F0D9A8","#C0A05C","#4A3E22"],
+  ["#A8CFC4","#5C9184","#223E38"], ["#F2B9A0","#C0714E","#4A2A1A"],
+  ["#B7C7E0","#6F82A8","#2A3350"], ["#E8D3B0","#B08A5C","#453520"],
+  ["#C4DDE8","#6E9CB0","#26404C"], ["#E6C3D8","#A86890","#42243A"],
+];
+function photoSVG(i, w, h){
+  const p = PALETTES[i % PALETTES.length];
+  const kind = i % 4;
+  let shape = "";
+  if(kind===0){                    /* 山 */
+    shape = `<path d="M0 ${h} L${w*0.30} ${h*0.42} L${w*0.48} ${h*0.62} L${w*0.68} ${h*0.30} L${w} ${h} Z" fill="${p[2]}" opacity=".85"/>
+             <circle cx="${w*0.76}" cy="${h*0.22}" r="${Math.min(w,h)*0.09}" fill="#FFF6E0" opacity=".85"/>`;
+  } else if(kind===1){             /* 海 */
+    shape = `<rect x="0" y="${h*0.60}" width="${w}" height="${h*0.40}" fill="${p[2]}" opacity=".55"/>
+             <path d="M0 ${h*0.62} Q ${w*0.25} ${h*0.55} ${w*0.5} ${h*0.62} T ${w} ${h*0.62}" stroke="#FFF" stroke-opacity=".5" fill="none" stroke-width="${Math.max(1,w*0.006)}"/>
+             <circle cx="${w*0.24}" cy="${h*0.30}" r="${Math.min(w,h)*0.10}" fill="#FFEFD0" opacity=".8"/>`;
+  } else if(kind===2){             /* 建筑 */
+    shape = `<g fill="${p[2]}" opacity=".62">
+               <rect x="${w*0.10}" y="${h*0.40}" width="${w*0.16}" height="${h*0.60}"/>
+               <rect x="${w*0.32}" y="${h*0.26}" width="${w*0.18}" height="${h*0.74}"/>
+               <rect x="${w*0.56}" y="${h*0.46}" width="${w*0.14}" height="${h*0.54}"/>
+               <rect x="${w*0.74}" y="${h*0.34}" width="${w*0.16}" height="${h*0.66}"/>
+             </g>`;
+  } else {                          /* 花/叶 */
+    shape = `<g fill="${p[2]}" opacity=".55">
+               <circle cx="${w*0.32}" cy="${h*0.52}" r="${Math.min(w,h)*0.15}"/>
+               <circle cx="${w*0.54}" cy="${h*0.40}" r="${Math.min(w,h)*0.11}"/>
+               <circle cx="${w*0.66}" cy="${h*0.64}" r="${Math.min(w,h)*0.13}"/>
+             </g>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/>
+      </linearGradient></defs>
+      <rect width="${w}" height="${h}" fill="url(#g)"/>${shape}
+    </svg>`;
+  return "url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) + "')";
+}
+
+/* ---------------- 数据 ---------------- */
+const FOLDERS = [
+  {name:"全部", n:24}, {name:"2026 秋", n:8}, {name:"旅行", n:6}, {name:"随手拍", n:10},
+];
+const PHOTOS = [
+  {f:"IMG_20261018_0731.jpg", mp:12, mb:4.6, big:true},
+  {f:"IMG_20261018_0744.jpg", mp:12, mb:5.1, big:true},
+  {f:"IMG_20261017_1902.jpg", mp:3,  mb:1.2},
+  {f:"IMG_20261015_1220.jpg", mp:12, mb:3.9, big:true},
+  {f:"IMG_20261014_0805.jpg", mp:3,  mb:0.9},
+  {f:"IMG_20261012_1755.jpg", mp:5,  mb:1.8},
+  {f:"IMG_20261010_0930.jpg", mp:12, mb:6.2, big:true},
+  {f:"IMG_20261008_2011.jpg", mp:2,  mb:0.6},
+  {f:"IMG_20261005_1100.jpg", mp:5,  mb:1.6},
+  {f:"IMG_20261001_1640.jpg", mp:12, mb:4.2, big:true},
+  {f:"IMG_20260928_0720.jpg", mp:3,  mb:1.0},
+  {f:"IMG_20260925_1830.jpg", mp:5,  mb:2.0},
+];
+const TOTAL = 24, PER_PAGE = 8, PAGES = 3;
+
+/* ---------------- 状态 ---------------- */
+const S = { scheme:"A", screen:"grid", folder:0, page:0, idx:0, loading:false };
+const screen = document.getElementById("screen");
+const note = document.getElementById("note");
+
+const NOTES = {
+  A:`<b>方案 A · 网格 + 沉浸大图</b>：4×2 近方形大卡（183×164，圆角 14），一屏 8 张、信息更清楚；
+     点开进入<b>全屏沉浸</b>大图（<b>此页隐藏常驻卡</b>，退出即恢复）——顶部文件名/计数，底部 52px 圆钮 ‹ › + 5 张胶片条，点条直接跳。
+     返回后回到原来的网格位置与页码。适合「先挑后看」的用法。`,
+  B:`<b>方案 B · 主从双栏</b>：左边 268px 两列缩略图列表（可滚动，一屏 8 张），右边 488px 直接预览大图，
+     点左图右图立刻换、不跳页；底部两颗 44px 按钮做上一张/下一张，「全屏」进沉浸模式。
+     适合「一张张翻着看」的用法，来回切换零等待感知。`,
+};
+
+/* ---------------- 构建工具 ---------------- */
+function el(cls, x, y, w, h, html, extra){
+  const d = document.createElement("div");
+  d.className = "el " + (cls||"");
+  d.style.left = x+"px"; d.style.top = y+"px";
+  if(w!=null) d.style.width = w+"px";
+  if(h!=null) d.style.height = h+"px";
+  if(html) d.innerHTML = html;
+  if(extra) Object.assign(d.style, extra);
+  d.dataset.x = x; d.dataset.y = y; d.dataset.w = w; d.dataset.h = h;
+  return d;
+}
+function iconLeft(){ return '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'; }
+function iconRight(){ return '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'; }
+function iconMic(){ return '<svg viewBox="0 0 24 24" width="15" height="15" fill="#fff"><path d="M12 15a3 3 0 003-3V6a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.9V22h2v-3.1A7 7 0 0019 12h-2z"/></svg>'; }
+
+function dock(){
+  const d = el("dock",540,12,248,56,"");
+  d.innerHTML = `<div class="mic">${iconMic()}</div>
+    <div><div class="t1">小智 · 在线</div><div class="t2">点一下说话</div></div>
+    <div class="clk">21:48</div>`;
+  return d;
+}
+function reserved(){ return el("reserved",528,0,272,64,""); }
+
+/* ---------------- 方案 A：网格页 ---------------- */
+function renderGridA(){
+  screen.className = "screen";
+  screen.innerHTML = "";
+  screen.appendChild(reserved());
+
+  // 顶栏
+  const back = el("back",16,10,44,44,iconLeft());
+  back.onclick = ()=>{ /* 返回桌面：演示里只做点击反馈 */ };
+  screen.appendChild(back);
+  screen.appendChild(el("h-title",76,10,null,null,"相册"));
+  screen.appendChild(el("h-sub",76,34,null,null,`${FOLDERS[S.folder].name} · 共 ${TOTAL} 张`));
+
+  // chips 行
+  let x = 16;
+  FOLDERS.forEach((fd,i)=>{
+    const w = 26 + fd.name.length*13 + 24;
+    const c = el("chip"+(i===S.folder?" on":""), x, 80, w, 36,
+      `<span>${fd.name}</span><span class="n">${fd.n}</span>`);
+    c.onclick = ()=>{ S.folder=i; render(); };
+    screen.appendChild(c);
+    x += w + 8;
+  });
+  // 翻页（右对齐，止于 488 避开常驻卡）
+  const pager = el("pager",344,14,144,32,"");
+  pager.innerHTML = `<div class="pbtn ${S.page===0?"off":""}" id="pprev">${iconLeft()}</div>
+     <div class="ptext">${S.page+1} / ${PAGES}</div>
+     <div class="pbtn ${S.page===PAGES-1?"off":""}" id="pnext">${iconRight()}</div>`;
+  screen.appendChild(pager);
+  pager.querySelector("#pprev").onclick = ()=>{ if(S.page>0){S.page--; render();} };
+  pager.querySelector("#pnext").onclick = ()=>{ if(S.page<PAGES-1){S.page++; render();} };
+
+  // 网格 4×2：183×164，间距 12
+  const GX=16, GY=130, TW=183, TH=164, GAP=12;
+  for(let k=0;k<PER_PAGE;k++){
+    const i = (S.page*PER_PAGE + k) % PHOTOS.length;
+    const p = PHOTOS[i];
+    const col = k%4, row = (k/4)|0;
+    const t = el("tile", GX + col*(TW+GAP), GY + row*(TH+GAP), TW, TH, "");
+    t.innerHTML = `<div class="ph" style="background-image:${photoSVG(i,366,328)}"></div>
+      <div class="no">${S.page*PER_PAGE+k+1}</div>
+      ${p.big?'<div class="badge">大图</div>':''}
+      <div class="cap"><span class="nm">${p.f}</span></div>`;
+    t.onclick = ()=>{ S.idx = (S.page*PER_PAGE+k) % PHOTOS.length; S.screen="viewer"; render(); };
+    screen.appendChild(t);
+  }
+  // 空状态示例：第 3 页演示
+  if(S.page===PAGES-1 && false){ /* 保留位 */ }
+  screen.appendChild(dock());
+}
+
+/* ---------------- 空状态 ----（方案 A 可选演示，默认关闭） */
+function renderEmptyA(){
+  screen.className = "screen";
+  screen.innerHTML = "";
+  screen.appendChild(reserved());
+  screen.appendChild(el("back",16,10,44,44,iconLeft()));
+  screen.appendChild(el("h-title",76,10,null,null,"相册"));
+  screen.appendChild(el("h-sub",76,34,null,null,"旅行 · 共 0 张"));
+  const e = el("empty",16,80,768,384,"");
+  e.innerHTML = `<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="#C9C3B4" stroke-width="1.6">
+      <rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/>
+      <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>
+    <div class="big">这个文件夹还没有照片</div>
+    <div class="sm">在控制中心 /p4admin 的「相册」页上传，设备上会自动出现</div>`;
+  screen.appendChild(e);
+  screen.appendChild(dock());
+}
+
+/* ---------------- 大图页（A 的沉浸视图；B 点「全屏」也进这里） ---------------- */
+function renderViewer(){
+  screen.className = "screen dark";
+  screen.innerHTML = "";
+  const p = PHOTOS[S.idx];
+
+  const ph = el("v-photo",0,0,800,480,"");
+  ph.style.backgroundImage = photoSVG(S.idx, 800, 600);
+  screen.appendChild(ph);
+  screen.appendChild(el("v-dim",0,0,800,480,""));
+
+  if(S.loading){
+    const l = el("v-load",340,216,120,null,"");
+    l.innerHTML = `<div class="spinner"></div><div>正在按屏解码…</div>`;
+    l.style.display = "block";
+    screen.appendChild(l);
+  }
+
+  // 顶栏
+  const top = el("v-top",0,0,800,64,"");
+  top.innerHTML = `
+    <div class="back" id="vback">${iconLeft()}</div>
+    <div><div class="v-name">${p.f}</div>
+      <div class="v-meta">${p.mp} MP · ${p.mb} MB · 按屏降采样 → 800×600 显示</div></div>
+    <div class="v-cnt">${S.idx+1} / ${PHOTOS.length}</div>`;
+  top.style.position = "absolute";
+  screen.appendChild(top);
+  /* 沉浸模式：常驻卡隐藏（设备上进入大图页时给 ui_dock_root() 加 HIDDEN，退出时摘掉） */
+  top.querySelector("#vback").onclick = ()=>{ S.screen = (S.scheme==="A") ? "grid" : "dual"; render(); };
+
+  // 底栏：‹ 胶片 › 
+  const bot = el("v-bot",0,396,800,84,"");
+  const fstart = Math.max(0, Math.min(S.idx - 2, PHOTOS.length - 5));
+  const film = PHOTOS.slice(fstart, fstart + 5);
+  let fh = `<div class="v-arrow ${S.idx===0?"off":""}" id="vprev">${iconLeft()}</div><div class="film">`;
+  film.forEach((fp,j)=>{
+    const gi = PHOTOS.indexOf(fp);
+    fh += `<div class="f ${gi===S.idx?"on":""}" data-i="${gi}" style="background-image:${photoSVG(gi,128,96)}"></div>`;
+  });
+  fh += `</div><div class="v-arrow ${S.idx===PHOTOS.length-1?"off":""}" id="vnext">${iconRight()}</div>`;
+  bot.innerHTML = fh;
+  screen.appendChild(bot);
+  bot.querySelector("#vprev").onclick = ()=>{ if(S.idx>0){ S.idx--; flash(); } };
+  bot.querySelector("#vnext").onclick = ()=>{ if(S.idx<PHOTOS.length-1){ S.idx++; flash(); } };
+  bot.querySelectorAll(".f").forEach(f=>{
+    f.onclick = ()=>{ S.idx = +f.dataset.i; flash(); };
+  });
+}
+
+/* ---------------- 方案 B：主从双栏 ---------------- */
+function renderDual(){
+  screen.className = "screen";
+  screen.innerHTML = "";
+  screen.appendChild(reserved());
+
+  screen.appendChild(el("back",16,10,44,44,iconLeft()));
+  screen.appendChild(el("h-title",76,10,null,null,"相册"));
+  screen.appendChild(el("h-sub",76,34,null,null,`${FOLDERS[S.folder].name} · 共 ${TOTAL} 张 · 第 ${S.idx+1} 张`));
+
+  // 左列：268×384 两列可滚
+  const list = el("dual-list",16,80,268,384,"");
+  PHOTOS.forEach((p,i)=>{
+    const it = document.createElement("div");
+    it.className = "dl-item" + (i===S.idx?" on":"");
+    it.dataset.i = i;
+    it.innerHTML = `<div class="ph" style="background-image:${photoSVG(i,240,172)}"></div>
+      <div class="tagno">${i+1}</div>`;
+    it.onclick = ()=>{ S.idx=i; render(); };
+    list.appendChild(it);
+  });
+  screen.appendChild(list);
+
+  // 右侧预览 296,80,488×272
+  const pv = el("dual-prev",296,80,488,272,"");
+  const p = PHOTOS[S.idx];
+  pv.innerHTML = `<div class="ph" style="background-image:${photoSVG(S.idx,976,544)}"></div>
+    <div class="cap"><span>${p.f}</span><span class="sz">${p.mp} MP · ${p.mb} MB</span></div>`;
+  screen.appendChild(pv);
+
+  // 底部按钮：上一张 / 下一张 / 全屏
+  const b1 = el("ghost-btn",296,364,120,44,`‹ 上一张`);
+  b1.onclick = ()=>{ if(S.idx>0){S.idx--; render();} };
+  const b2 = el("ghost-btn",428,364,120,44,`下一张 ›`);
+  b2.onclick = ()=>{ if(S.idx<PHOTOS.length-1){S.idx++; render();} };
+  const b3 = el("ghost-btn dark",560,364,224,44,`全屏查看`);
+  b3.onclick = ()=>{ S.screen="viewer"; render(); };
+  [b1,b2,b3].forEach(b=>screen.appendChild(b));
+
+  // 提示条：按屏解码
+  const tip = el("",296,420,488,44,"");
+  tip.style.cssText += "display:flex;align-items:center;gap:8px;font-size:11px;color:#7C776C;" +
+    "background:rgba(255,255,255,.62);border:1px solid #EFECE2;border-radius:12px;padding:0 12px";
+  tip.innerHTML = `<span style="color:#3D7A5F">●</span>大图按屏降采样解码：12 MP 原图只解到 800×600（约 0.9 MB），不像旧版一次吃 5.7 MB`;
+  screen.appendChild(tip);
+
+  screen.appendChild(dock());
+}
+
+/* ---------------- 渲染 & 交互 ---------------- */
+function render(){
+  if(S.screen==="viewer"){ renderViewer(); }
+  else if(S.scheme==="A"){ renderGridA(); }
+  else { renderDual(); }
+  note.innerHTML = NOTES[S.scheme];
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.s===S.scheme));
+  window.__state = {...S, photos:PHOTOS.length};
+}
+
+function flash(){
+  // 模拟「按屏解码」的一次性加载态：90ms
+  S.loading = true; renderViewer();
+  setTimeout(()=>{ S.loading = false; renderViewer(); }, 120);
+}
+
+document.getElementById("tabs").addEventListener("click", e=>{
+  const b = e.target.closest("button");
+  if(!b) return;
+  S.scheme = b.dataset.s;
+  S.screen = "grid";           // 切方案回到列表页
+  if(S.scheme==="B") S.screen = "dual";
+  render();
+});
+
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowLeft"){ if(S.screen==="viewer" && S.idx>0){ S.idx--; flash(); } else if(S.scheme==="B"){ if(S.idx>0){S.idx--; render();} } }
+  if(e.key==="ArrowRight"){ if(S.screen==="viewer" && S.idx<PHOTOS.length-1){ S.idx++; flash(); } else if(S.scheme==="B"){ if(S.idx<PHOTOS.length-1){S.idx++; render();} } }
+  if(e.key==="Escape"){ if(S.screen==="viewer"){ S.screen = S.scheme==="A" ? "grid":"dual"; render(); } }
+});
+
+render();
+
+/* 供自动审计：所有元素相对画布的坐标 */
+window.__audit = function(){
+  const r = screen.getBoundingClientRect();
+  return [...screen.querySelectorAll("*")].filter(n=>n.dataset && n.dataset.x!=null).map(n=>{
+    const b = n.getBoundingClientRect();
+    return {cls:n.className, x:+(b.left-r.left).toFixed(1), y:+(b.top-r.top).toFixed(1),
+            w:+b.width.toFixed(1), h:+b.height.toFixed(1),
+            text:(n.textContent||"").trim().slice(0,24)};
+  });
+};
+</script>
+</body>
+</html>
