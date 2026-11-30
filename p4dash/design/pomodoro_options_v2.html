@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>番茄钟 · 三套方案（800×480 原型）</title>
+<style>
+  :root{
+    --bg-top:#F7F5EF; --bg-bot:#E7EEF0; --card:#FFFFFF; --line:#E6E4DA; --soft:#F2F7F3;
+    --ink:#16332C; --muted:#7F8D87; --faint:#AFBAB4;
+    --accent:#1E6F5C; --accent2:#2E8A72; --warm:#E0884B; --blue:#3C7DD9;
+    --hero:#142F28; --hero2:#1B3B33; --hero-ink:#F4F2EC; --hero-mute:#8BA59B; --hero-mint:#4FD3A6; --hero-pill:#1D3E35;
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#2a2f2d;color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;gap:12px;
+    padding:16px 12px 22px;overflow:auto}   /* 不居中：窗口矮时也不会把画布顶出可视区 */
+  #screen{flex:0 0 auto}
+  #wrap{transform-origin:top center}
+  #screen{position:relative;width:800px;height:480px;overflow:hidden;border-radius:22px;
+    background:linear-gradient(160deg,var(--bg-top) 0%,#F2F1EA 52%,var(--bg-bot) 100%);
+    box-shadow:0 26px 60px rgba(0,0,0,.42);transform-origin:top left}
+  .abs{position:absolute}
+  .hidden{display:none !important}
+  #opt1,#opt2,#opt3{left:0;top:0;width:800px;height:480px}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* 顶栏（与闹钟/天气/日历同一套） */
+  #back{left:16px;top:10px;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #back:active{transform:scale(.93)}
+  #title{left:76px;top:8px;font-size:18px;font-weight:600;letter-spacing:.4px}
+  #sub{left:76px;top:36px;font-size:13px;color:var(--muted);white-space:nowrap}
+  #phase{left:392px;top:12px;width:96px;height:34px;border-radius:17px;background:var(--soft);color:var(--accent);
+    border:1px solid #E1EDE6;font-size:14px;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+  #phase.break{background:#FDF0E6;color:#B4651F;border-color:#F2DDC8}
+
+  /* 常驻卡片占位（真机 248×56 @540,12；保留区 528,0-800,64） */
+  #dockres{z-index:29;left:528px;top:0;width:272px;height:64px;border:1px dashed rgba(30,111,92,.35);border-radius:10px;
+    border-top:0;border-right:0;background:repeating-linear-gradient(135deg,rgba(30,111,92,.035) 0 6px,transparent 6px 12px);
+    pointer-events:none}
+  #dockres .tag{position:absolute;left:4px;top:1px;font-size:9px;color:rgba(30,111,92,.55);white-space:nowrap}
+  #dock{z-index:30;left:540px;top:12px;width:248px;height:56px;border-radius:22px;background:linear-gradient(180deg,#FFFFFF,#FDFDFB);
+    border:1px solid #E4E2D7;box-shadow:0 6px 16px rgba(147,163,155,.30);display:flex;align-items:center;
+    padding-left:4px;gap:9px;pointer-events:none}
+  #dock .ball{width:48px;height:48px;border-radius:50%;flex:0 0 48px;position:relative;
+    background:radial-gradient(circle at 34% 30%,#6FE0B4,#25A37E 62%,#1B7A5E);box-shadow:inset 0 -3px 6px rgba(0,0,0,.12)}
+  #dock .ball i{position:absolute;width:6px;height:8px;border-radius:50%;background:#0E2A22;top:15px}
+  #dock .ball i.l{left:13px} #dock .ball i.r{left:29px}
+  #dock .ball u{position:absolute;left:15px;top:29px;width:18px;height:7px;border-radius:0 0 10px 10px;background:#0E2A22;opacity:.8}
+  #dock .info{display:flex;flex-direction:column;justify-content:center;gap:3px}
+  #dock .info b{font-size:13px;color:#2A3B35;font-weight:600}
+  #dock .info span{font-size:10.5px;color:#9AA6A0}
+
+  .card{position:absolute;background:var(--card);border:1px solid #EFECE2;border-radius:var(--r);
+    box-shadow:0 6px 18px rgba(22,51,44,.05)}
+  .btn{position:absolute;border-radius:999px;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:16px;user-select:none}
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;
+    box-shadow:0 6px 16px rgba(30,111,92,.25)}
+  .btn.ghost{background:var(--soft);border-color:#E1EDE6;color:var(--accent)}
+  .chip{position:absolute;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer;color:var(--ink)}
+  .chip.on{background:var(--soft);border-color:#BBDCCB;color:var(--accent);font-weight:600}
+  .chip:active{transform:scale(.97)}
+
+  /* ===== 方案 1：大圆环 + 右侧控制（卡 16,80 428×384） ===== */
+  #opt1 .ringcard{left:16px;top:80px;width:428px;height:384px}
+  #opt1 .ring{position:absolute;left:70px;top:112px;width:320px;height:320px}
+  #opt1 .time{position:absolute;left:16px;top:236px;width:428px;text-align:center;font-size:72px;font-weight:300;
+    letter-spacing:-3px;line-height:1}
+  #opt1 .st{position:absolute;left:16px;top:326px;width:428px;text-align:center;font-size:13.5px;color:var(--muted)}
+  #opt1 .round{position:absolute;left:16px;top:356px;width:428px;display:flex;justify-content:center;gap:8px}
+  #opt1 .dot{width:8px;height:8px;border-radius:50%;background:#E2E8E4}
+  #opt1 .dot.on{background:var(--accent)}
+  #opt1 .side{left:456px;top:80px;width:328px;height:384px}
+  #opt1 .main{left:472px;top:104px;width:296px;height:80px;font-size:20px}
+  #opt1 .ctrl{left:472px;top:200px;width:140px;height:54px}
+  #opt1 .skip{left:628px;top:200px;width:140px;height:54px}
+  #opt1 .plabel{position:absolute;left:472px;top:272px;font-size:12.5px;color:var(--faint);letter-spacing:.3px}
+  #opt1 .hint{position:absolute;left:472px;top:412px;width:296px;font-size:12px;color:var(--faint);line-height:1.5}
+
+  /* ===== 方案 2：横向仪表（大字卡 → 进度轨 → 控件卡） ===== */
+  #opt2 .top{left:16px;top:80px;width:768px;height:140px}
+  #opt2 .time{position:absolute;left:17px;top:22px;width:300px;text-align:left;font-size:92px;font-weight:300;
+    letter-spacing:-4px;line-height:1}
+  #opt2 .big{position:absolute;left:331px;top:34px;width:168px;font-size:26px;font-weight:600;color:var(--accent);letter-spacing:.5px}
+  #opt2 .big.break{color:#B4651F}
+  #opt2 .meta{position:absolute;left:331px;top:72px;width:168px;font-size:12.5px;color:var(--muted);line-height:1.5}
+  #opt2 .meta2{position:absolute;left:331px;top:106px;width:168px;font-size:12.5px;color:var(--faint)}
+  #opt2 .bar{position:absolute;left:16px;top:222px;width:768px;height:10px;border-radius:5px;background:#DCE3DE;
+    overflow:hidden}
+  #opt2 .fill{height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#2E8A72,#4FD3A6);
+    transition:width 1s linear}
+  #opt2 .bottom{left:16px;top:248px;width:768px;height:216px}
+  #opt2 .chip{width:158px;top:268px}
+  #opt2 .main{left:34px;top:332px;width:352px;height:64px;font-size:19px}
+  #opt2 .reset{left:398px;top:332px;width:184px;height:64px}
+  #opt2 .skip{left:594px;top:332px;width:174px;height:64px}
+  #opt2 .hint{position:absolute;left:34px;top:414px;font-size:12.5px;color:var(--faint)}
+
+  /* ===== 方案 3：深色沉浸 =====
+     注意：hero 是 position:absolute，里面的坐标都是 **hero 内相对坐标**；
+     hero 在屏幕 (16,80) 520×384。屏幕坐标 = 相对坐标 + (16,80)。 */
+  #opt3 .hero{position:absolute;left:16px;top:80px;width:520px;height:384px;border-radius:18px;overflow:hidden;
+    background:linear-gradient(155deg,var(--hero),var(--hero2) 80%,#1E443A);color:var(--hero-ink)}
+  #opt3 .hero .glow{position:absolute;width:320px;height:320px;right:-120px;top:-130px;border-radius:50%;
+    background:radial-gradient(circle,rgba(79,211,166,.18),rgba(79,211,166,0) 68%)}
+  #opt3 .ring{position:absolute;left:126px;top:10px;width:268px;height:268px}     /* 屏幕 142,90 */
+  #opt3 .time{position:absolute;left:0;top:106px;width:520px;text-align:center;font-size:76px;font-weight:300;
+    letter-spacing:-4px;line-height:1;color:var(--hero-ink)}                        /* 屏幕 208 */
+  #opt3 .st{position:absolute;left:0;top:192px;width:520px;text-align:center;font-size:15px;color:var(--hero-mint)}
+  #opt3 .hint{position:absolute;left:0;top:216px;width:520px;text-align:center;font-size:12.5px;color:var(--hero-mute)}
+  #opt3 .main{left:32px;top:292px;width:216px;height:76px;border-radius:38px;background:var(--hero-mint);
+    border:0;color:#0E2A22;font-size:20px;font-weight:700}                          /* 屏幕 48,356 */
+  #opt3 .reset{left:264px;top:292px;width:104px;height:76px;border-radius:38px;background:#2E6352;
+    border:1px solid #4E9179;color:var(--hero-ink);font-size:16px}
+  #opt3 .skip{left:384px;top:292px;width:104px;height:76px;border-radius:38px;background:#2E6352;
+    border:1px solid #4E9179;color:var(--hero-ink);font-size:16px}
+  #opt3 .side{left:552px;top:80px;width:232px;height:384px}
+  #opt3 .sph{position:absolute;left:566px;top:96px;font-size:12.5px;color:var(--muted)}
+  #opt3 .chip{left:566px;width:204px;height:48px;border-radius:14px;font-size:15px}
+  #opt3 .today{position:absolute;left:566px;top:380px;width:204px;font-size:12.5px;color:var(--faint);text-align:center}
+
+  /* 页面外控制条 */
+  #ctrl{display:flex;gap:8px;align-items:center;color:#cfd8d4;font-size:12.5px;flex-wrap:wrap;justify-content:center}
+  #ctrl .lb{opacity:.7}
+  #ctrl button{height:32px;padding:0 15px;border-radius:16px;border:1px solid #46514d;background:#333b38;color:#dfe7e3;
+    font-size:13px;cursor:pointer;font-family:inherit}
+  #ctrl button.on{background:#1E6F5C;border-color:#2E8A72;color:#fff}
+  #note{font-size:11.5px;color:#8b968f}
+  /* 时间到的闪屏提示（原型里用轻提示，真机走闹钟全屏响铃层） */
+  #toast{position:absolute;left:250px;top:196px;width:300px;height:88px;border-radius:18px;background:rgba(20,47,40,.94);
+    color:#F4F2EC;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:9}
+  #toast b{font-size:20px} #toast span{font-size:12.5px;color:#8BA59B}
+</style>
+</head>
+<body>
+
+<div id="wrap"><div id="screen">
+
+  <div class="abs" id="back">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M12.4 4.2 6.6 10l5.8 5.8" stroke="#16332C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="abs" id="title">番茄钟</div>
+  <div class="abs" id="sub"></div>
+  <div class="abs" id="phase">专注</div>
+
+  <div class="abs" id="dockres"><span class="tag">ui_dock 保留区</span></div>
+  <div class="abs" id="dock">
+    <div class="ball"><i class="l"></i><i class="r"></i><u></u></div>
+    <div class="info"><b>常驻卡 248×56</b><span>@ 540,12 · R22</span></div>
+  </div>
+
+  <div class="abs hidden" id="opt1"></div>
+  <div class="abs hidden" id="opt2"></div>
+  <div class="abs hidden" id="opt3"></div>
+
+  <div class="abs" id="toast"><b>时间到</b><span></span></div>
+
+</div></div>
+
+<div id="ctrl">
+  <span class="lb">方案：</span>
+  <button data-opt="1" class="on">1 · 大圆环</button>
+  <button data-opt="2">2 · 横向仪表</button>
+  <button data-opt="3">3 · 深色沉浸</button>
+  <span class="lb" style="margin-left:8px">（开始/暂停 · 重置 · 跳过阶段 · 点预设改时长）</span>
+</div>
+<div id="note">画布 800×480 1:1；右上常驻卡按真机 248×56 @(540,12) 预留；进度用 1s 线性过渡模拟真机 1Hz 刷新。</div>
+
+<script>
+/* ================= 状态机（对应 core/pomo.c：IDLE / RUN / PAUSE） ================= */
+const PRESETS = [
+  {label:'专注 25', sec:25*60, phase:'focus'},
+  {label:'休息 5',  sec:5*60,  phase:'break'},
+  {label:'专注 45', sec:45*60, phase:'focus'},
+  {label:'休息 15', sec:15*60, phase:'break'}
+];
+const S = { phase:'focus', total:25*60, left:25*60, running:false, done:2, timer:null };
+
+function mmss(s){ const m = Math.floor(s/60), x = s%60; return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0'); }
+function pct(){ return S.total ? (S.left / S.total) * 100 : 100; }
+function phaseText(){ return S.phase === 'focus' ? '专注' : '休息'; }
+
+function tick(){
+  if (!S.running) return;
+  S.left--;
+  if (S.left <= 0){
+    S.left = 0; S.running = false; stopTimer();
+    if (S.phase === 'focus') S.done++;
+    toast(`「${phaseText()}」结束`, S.phase === 'focus' ? `今天已完成 ${S.done} 个番茄` : '休息结束，回来继续吧');
+  }
+  paint();
+}
+function startTimer(){ stopTimer(); S.timer = setInterval(tick, 1000); }
+function stopTimer(){ if (S.timer){ clearInterval(S.timer); S.timer = null; } }
+
+function toggle(){
+  if (S.running){ S.running = false; stopTimer(); }
+  else { S.running = true; startTimer(); }
+  paint();
+}
+function reset(){ S.running = false; stopTimer(); S.left = S.total; paint(); }
+function skip(){ S.phase = S.phase === 'focus' ? 'break' : 'focus';
+  S.total = S.left = (S.phase === 'focus' ? 25*60 : 5*60); S.running = false; stopTimer(); paint(); }
+function usePreset(i){ const p = PRESETS[i];
+  S.phase = p.phase; S.total = S.left = p.sec; S.running = false; stopTimer(); paint(); }
+
+let toastTimer = null;
+function toast(t, sub){
+  const el = document.getElementById('toast');
+  el.querySelector('b').textContent = t;
+  el.querySelector('span').textContent = sub;
+  el.style.display = 'flex';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.style.display = 'none'; }, 2600);
+}
+
+/* ================= 圆环（SVG，stroke-dashoffset 过渡 1s linear） ================= */
+function ring(size, w, color, track){
+  const r = (size - w) / 2, c = 2 * Math.PI * r;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${track}" stroke-width="${w}"/>
+    <circle class="prog" cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}"
+      stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="0"
+      transform="rotate(-90 ${size/2} ${size/2})" style="transition:stroke-dashoffset 1s linear"/>
+  </svg>`;
+}
+
+/* ================= 渲染 ================= */
+function renderOpt1(){
+  return `<div class="card ringcard"></div>
+    <div class="ring">${ring(340, 16, '#1E6F5C', '#E4E9E6')}</div>
+    <div class="time num">${mmss(S.left)}</div>
+    <div class="st">${S.running ? phaseText()+'中' : (S.left === S.total ? '未开始' : '已暂停')}</div>
+    <div class="round">${[0,1,2,3].map(i=>`<span class="dot${i < S.done % 4 || (S.done%4===0 && i<4 && S.done>0 && S.phase==='break') ? ' on':''}"></span>`).join('')}</div>
+    <div class="card side"></div>
+    <div class="btn primary main" data-act="toggle">${S.running ? '暂停' : (S.left === S.total ? '开始专注' : '继续')}</div>
+    <div class="btn ctrl" data-act="reset">重置</div>
+    <div class="btn ghost skip" data-act="skip">跳过</div>
+    <div class="plabel">预设时长</div>
+    ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}"
+        style="left:${472 + (i%2)*152}px;top:${296 + Math.floor(i/2)*56}px;width:144px">${p.label}</div>`).join('')}
+    <div class="hint">时间到会响铃（复用闹钟全屏响铃层）<br>点预设可随时换阶段与时长</div>`;
+}
+
+function renderOpt2(){
+  /* 卡内元素写在卡片 div 里面：坐标 = 卡内相对坐标，不会再和顶栏打架 */
+  return `<div class="card top">
+      <div class="time num">${mmss(S.left)}</div>
+      <div class="big${S.phase==='break'?' break':''}">${phaseText()}</div>
+      <div class="meta">共 ${Math.round(S.total/60)} 分钟<br>今天第 ${S.done + (S.phase==='focus'?1:0)} 个番茄</div>
+      <div class="meta2">${S.running ? '计时中 · 已用 ' + Math.round(100-pct()) + '%' : (S.left===S.total ? '待开始 · 点开始计时' : '已暂停 · 已用 ' + Math.round(100-pct()) + '%')}</div>
+    </div>
+    <div class="bar"><div class="fill" style="width:${100-pct()}%"></div></div>
+    <div class="card bottom"></div>
+    ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}"
+        style="left:${34 + i*188}px">${p.label}</div>`).join('')}
+    <div class="btn primary main" data-act="toggle">${S.running ? '暂停' : (S.left === S.total ? '开始' : '继续')}</div>
+    <div class="btn reset" data-act="reset">重置</div>
+    <div class="btn ghost skip" data-act="skip">跳过</div>
+    <div class="hint">时间到会响铃（复用闹钟的全屏响铃层），随时可暂停或改时长</div>`;
+}
+
+function renderOpt3(){
+  return `<div class="hero"><div class="glow"></div>
+      <div class="ring">${ring(320, 10, '#4FD3A6', 'rgba(255,255,255,.12)')}</div>
+      <div class="time num">${mmss(S.left)}</div>
+      <div class="st">${S.running ? phaseText()+'中' : (S.left === S.total ? '准备好了就点开始' : '已暂停')}</div>
+      <div class="hint">${phaseText()} · 共 ${Math.round(S.total/60)} 分钟</div>
+      <div class="btn main" data-act="toggle">${S.running ? '暂停' : (S.left === S.total ? '开始' : '继续')}</div>
+      <div class="btn reset" data-act="reset">重置</div>
+      <div class="btn skip" data-act="skip">跳过</div>
+    </div>
+    <div class="card side"></div>
+    <div class="sph">预设</div>
+    ${PRESETS.map((p,i)=>`<div class="chip${(p.sec===S.total)?' on':''}" data-preset="${i}" style="top:${124+i*58}px">${p.label}</div>`).join('')}
+    <div class="today">今天已完成 ${S.done} 个番茄</div>`;
+}
+
+let cur = 1;
+function paint(){
+  const map = {1:renderOpt1, 2:renderOpt2, 3:renderOpt3};
+  const box = document.getElementById('opt'+cur);
+  box.innerHTML = map[cur]();
+
+  // 圆环进度（每个方案的 .prog）
+  const c = box.querySelector('svg circle.prog');
+  if (c){
+    const r = +c.getAttribute('r');
+    const circ = 2 * Math.PI * r;
+    c.style.strokeDashoffset = String(circ * (1 - pct()/100));
+  }
+  document.getElementById('opt1').classList.toggle('hidden', cur!==1);
+  document.getElementById('opt2').classList.toggle('hidden', cur!==2);
+  document.getElementById('opt3').classList.toggle('hidden', cur!==3);
+
+  const ph = document.getElementById('phase');
+  ph.textContent = phaseText();
+  ph.className = 'abs' + (S.phase === 'break' ? ' break' : '');
+  document.getElementById('sub').textContent = `${phaseText()} · ${Math.round(S.total/60)} 分钟 · 今天 ${S.done} 个番茄`;
+
+  box.querySelectorAll('[data-act]').forEach(el=>{
+    el.onclick = ev => { ev.stopPropagation();
+      const a = el.dataset.act;
+      if (a === 'toggle') toggle();
+      else if (a === 'reset') reset();
+      else if (a === 'skip') skip();
+    };
+  });
+  box.querySelectorAll('[data-preset]').forEach(el=>{
+    el.onclick = ev => { ev.stopPropagation(); usePreset(Number(el.dataset.preset)); };
+  });
+}
+
+document.querySelectorAll('#ctrl button[data-opt]').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('#ctrl button[data-opt]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); cur = Number(b.dataset.opt); paint();
+  };
+});
+document.getElementById('back').onclick = () => {
+  const b = document.getElementById('back');
+  b.style.transform = 'scale(.9)'; setTimeout(()=>b.style.transform='',130);
+};
+
+function fit(){
+  /* 永远 1:1 渲染：非整数缩放会把 1px 边框和文字压到半像素，看着就像错位。
+     窗口不够大时让页面滚动，不做缩放。 */
+  const sc = document.getElementById('screen');
+  sc.style.transform = 'none';
+}
+
+window.addEventListener('resize', fit);
+fit(); paint();
+</script>
+</body>
+</html>
