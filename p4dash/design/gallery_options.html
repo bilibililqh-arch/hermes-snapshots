@@ -86,14 +86,14 @@
   .empty .sm{font-size:11px}
 
   /* 大图页 */
-  .v-top{position:absolute;left:0;top:0;width:800px;height:64px;padding-right:290px;
+  .v-top{position:absolute;left:0;top:0;width:800px;height:64px;
     background:linear-gradient(180deg,rgba(10,12,14,.90),rgba(10,12,14,.30));z-index:40;
     display:flex;align-items:center;padding:0 16px;gap:12px;color:#fff}
   .v-top .back{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.20)}
   .v-top .back svg{stroke:#fff}
-  .v-name{font-size:13px;font-weight:600;max-width:372px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .v-name{font-size:13px;font-weight:600;max-width:560px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .v-meta{font-size:10px;color:#B9B3A6;margin-top:2px}
-  .v-cnt{position:absolute;left:460px;top:24px;width:60px;text-align:right;font-size:12px;color:#D6D2C7;font-variant-numeric:tabular-nums}
+  .v-cnt{position:absolute;left:700px;top:24px;width:84px;text-align:right;font-size:12px;color:#D6D2C7;font-variant-numeric:tabular-nums}
   .v-dock{position:absolute;left:540px;top:12px;width:248px;height:56px;border-radius:22px;z-index:50;
     background:linear-gradient(180deg,rgba(44,42,38,.94),rgba(34,32,28,.94));color:#fff;
     display:flex;align-items:center;gap:9px;padding:0 14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
@@ -163,7 +163,7 @@
   <div class="stage"><div class="screen" id="screen"></div></div>
   <div class="legend">
     <span><i class="dot" style="background:#EFECE2;border:1px solid #DDD8CA"></i>虚线 = 常驻卡保留区 (528,0)-(800,64)</span>
-    <span><i class="dot" style="background:#2C2A26"></i>实心胶囊 = 常驻卡本体 (540,12,248×56) R22</span>
+    <span><i class="dot" style="background:#2C2A26"></i>实心胶囊 = 常驻卡本体 (540,12,248×56) R22 · 大图页隐藏</span>
     <span><i class="dot" style="background:#C0563C"></i>「大图」标记 = 4~12 MP、原图 2~6 MB 的照片</span>
   </div>
   <div class="foot-note" id="note"></div>
@@ -240,7 +240,7 @@ const note = document.getElementById("note");
 
 const NOTES = {
   A:`<b>方案 A · 网格 + 沉浸大图</b>：4×2 近方形大卡（183×164，圆角 14），一屏 8 张、信息更清楚；
-     点开进入<b>全屏沉浸</b>大图——顶部文件名/计数，底部 52px 圆钮 ‹ › + 5 张胶片条，点条直接跳。
+     点开进入<b>全屏沉浸</b>大图（<b>此页隐藏常驻卡</b>，退出即恢复）——顶部文件名/计数，底部 52px 圆钮 ‹ › + 5 张胶片条，点条直接跳。
      返回后回到原来的网格位置与页码。适合「先挑后看」的用法。`,
   B:`<b>方案 B · 主从双栏</b>：左边 268px 两列缩略图列表（可滚动，一屏 8 张），右边 488px 直接预览大图，
      点左图右图立刻换、不跳页；底部两颗 44px 按钮做上一张/下一张，「全屏」进沉浸模式。
@@ -366,12 +366,9 @@ function renderViewer(){
     <div><div class="v-name">${p.f}</div>
       <div class="v-meta">${p.mp} MP · ${p.mb} MB · 按屏降采样 → 800×600 显示</div></div>
     <div class="v-cnt">${S.idx+1} / ${PHOTOS.length}</div>`;
+  top.style.position = "absolute";
   screen.appendChild(top);
-  const vd = el("v-dock",540,12,248,56,"");
-  vd.innerHTML = `<div class="mic" style="width:30px;height:30px;border-radius:50%;background:linear-gradient(160deg,#4E8F72,#3D7A5F);display:grid;place-items:center;flex:0 0 auto">${iconMic()}</div>
-    <div><div class="t1" style="font-size:12px;font-weight:600;line-height:1.15">小智 · 在线</div><div class="t2" style="font-size:10px;color:#B9B3A6">点一下说话</div></div>
-    <div class="clk" style="margin-left:auto;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums">21:48</div>`;
-  screen.appendChild(vd);
+  /* 沉浸模式：常驻卡隐藏（设备上进入大图页时给 ui_dock_root() 加 HIDDEN，退出时摘掉） */
   top.querySelector("#vback").onclick = ()=>{ S.screen = (S.scheme==="A") ? "grid" : "dual"; render(); };
 
   // 底栏：‹ 胶片 › 
