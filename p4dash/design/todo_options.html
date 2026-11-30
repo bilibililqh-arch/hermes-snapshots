@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>待办 · 三套方案（800×480 原型）</title>
+<style>
+  :root{
+    --bg-top:#F7F5EF; --bg-bot:#E7EEF0; --card:#FFFFFF; --line:#E6E4DA; --soft:#F2F7F3;
+    --ink:#16332C; --muted:#7F8D87; --faint:#AFBAB4; --accent:#1E6F5C; --warm:#E0884B;
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#2a2f2d;color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;gap:12px;
+    padding:16px 12px 22px;overflow:auto}
+  #screen{position:relative;flex:0 0 auto;width:800px;height:480px;overflow:hidden;border-radius:22px;
+    background:linear-gradient(160deg,var(--bg-top) 0%,#F2F1EA 52%,var(--bg-bot) 100%);
+    box-shadow:0 26px 60px rgba(0,0,0,.42)}
+  .abs{position:absolute}
+  .hidden{display:none !important}
+  #opt1,#opt2,#opt3{left:0;top:0;width:800px;height:480px}
+
+  /* 顶栏 */
+  #back{left:16px;top:10px;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  #back:active{transform:scale(.93)}
+  #title{left:76px;top:8px;font-size:18px;font-weight:600;letter-spacing:.4px}
+  #sub{left:76px;top:36px;font-size:13px;color:var(--muted);white-space:nowrap}
+  #addtop{left:392px;top:12px;width:96px;height:34px;border-radius:17px;background:var(--accent);color:#fff;
+    font-size:14px;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;
+    box-shadow:0 4px 12px rgba(30,111,92,.22)}
+  #addtop:active{transform:scale(.97)}
+
+  /* 常驻卡保留区 */
+  #dockres{left:528px;top:0;width:272px;height:64px;border:1px dashed rgba(30,111,92,.35);border-radius:10px;
+    border-top:0;border-right:0;background:repeating-linear-gradient(135deg,rgba(30,111,92,.035) 0 6px,transparent 6px 12px);
+    pointer-events:none;z-index:29}
+  #dockres .tag{position:absolute;left:4px;top:1px;font-size:9px;color:rgba(30,111,92,.55);white-space:nowrap}
+  #dock{z-index:30;left:540px;top:12px;width:248px;height:56px;border-radius:22px;
+    background:linear-gradient(180deg,#FFFFFF,#FDFDFB);border:1px solid #E4E2D7;box-shadow:0 6px 16px rgba(147,163,155,.30);
+    display:flex;align-items:center;padding-left:4px;gap:9px;pointer-events:none}
+  #dock .ball{width:48px;height:48px;border-radius:50%;flex:0 0 48px;position:relative;
+    background:radial-gradient(circle at 34% 30%,#6FE0B4,#25A37E 62%,#1B7A5E)}
+  #dock .ball i{position:absolute;width:6px;height:8px;border-radius:50%;background:#0E2A22;top:15px}
+  #dock .ball i.l{left:13px} #dock .ball i.r{left:29px}
+  #dock .ball u{position:absolute;left:15px;top:29px;width:18px;height:7px;border-radius:0 0 10px 10px;background:#0E2A22;opacity:.8}
+  #dock .info{display:flex;flex-direction:column;gap:3px}
+  #dock .info b{font-size:13px;color:#2A3B35;font-weight:600}
+  #dock .info span{font-size:10.5px;color:#9AA6A0}
+
+  .card{position:absolute;background:var(--card);border:1px solid #EFECE2;border-radius:var(--r);
+    box-shadow:0 6px 18px rgba(22,51,44,.05)}
+
+  /* 行 */
+  .row{position:absolute;display:flex;align-items:center;background:#fff;border:1px solid #EFECE2;border-radius:14px;
+    cursor:pointer;overflow:hidden}
+  .row:active{background:#FBFCFA}
+  .row .tick{position:absolute;border-radius:50%;border:2px solid var(--faint);background:#fff}
+  .row.done .tick{background:var(--accent);border-color:var(--accent)}
+  .row.done .tick::after{content:"";position:absolute;left:50%;top:47%;width:8px;height:4px;
+    border-left:2px solid #fff;border-bottom:2px solid #fff;transform:translate(-50%,-50%) rotate(-45deg)}
+  .row .txt{position:absolute;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .row.done .txt{color:var(--faint);text-decoration:line-through}
+  .row .del{position:absolute;right:0;top:0;width:44px;height:100%;display:flex;align-items:center;justify-content:center;
+    color:#C3CCC7;font-size:19px;cursor:pointer}
+  .row .del:hover{color:var(--warm)}
+
+  .ka{position:absolute;font-size:13px;color:var(--muted);letter-spacing:.3px}
+  .hintline{position:absolute;font-size:12px;color:var(--faint)}
+
+  /* 方案 3 底部输入条 */
+  #opt3 .bar{left:16px;top:392px;width:768px;height:72px;display:flex;align-items:center;gap:12px;padding:0 16px}
+  #opt3 .inp{flex:1 1 auto;height:44px;border-radius:22px;border:1px solid var(--line);background:#FBFCFA;
+    display:flex;align-items:center;padding:0 16px;color:var(--faint);font-size:15px;cursor:text}
+  #opt3 .send{flex:0 0 96px;height:44px;border-radius:22px;background:var(--accent);color:#fff;font-size:15px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+  /* 统计卡（方案 2） */
+  .statbig{position:absolute;text-align:center;font-weight:300;letter-spacing:-1px;font-size:26px;color:var(--ink)}
+  .statcap{position:absolute;text-align:center;font-size:12px;color:var(--muted)}
+  .statsay{position:absolute;font-size:12.5px;color:var(--muted);line-height:1.55}
+
+  /* 已完成小行（方案 2） */
+  .dr{position:absolute;border-radius:12px;background:#FAFBF9;border:1px solid #F0F2EE}
+  .dr .dt{position:absolute;left:0;top:15px;width:8px;height:8px;border-radius:4px;background:#CBD6D0}
+  .dr .tx{position:absolute;left:14px;top:12px;font-size:13.5px;color:var(--faint);text-decoration:line-through;
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+  /* 空状态 / 新增弹窗 */
+  #empty{left:16px;top:80px;width:768px;height:384px;display:none;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;color:var(--muted);z-index:5}
+  #empty .ic{width:64px;height:64px;border-radius:20px;background:#F2F7F3;display:flex;align-items:center;justify-content:center}
+  #empty b{font-size:17px;color:var(--ink);font-weight:600}
+  #empty span{font-size:13px}
+  #modal{left:0;top:0;width:800px;height:480px;background:rgba(20,47,40,.28);display:none;z-index:40}
+  #sheet{left:96px;top:96px;width:608px;height:288px;background:#fff;border-radius:18px;z-index:41;
+    box-shadow:0 18px 40px rgba(20,47,40,.28);display:none}
+  #sheet .h{position:absolute;left:24px;top:20px;font-size:18px;font-weight:600}
+  #sheet .hint{position:absolute;left:24px;top:48px;font-size:12px;color:var(--faint)}
+  #sheet .field{position:absolute;left:24px;top:78px;width:560px;height:56px;border-radius:14px;
+    border:1px solid var(--line);background:#FBFCFA;display:flex;align-items:center;padding:0 16px}
+  #sheet input{width:100%;border:0;outline:0;background:transparent;font-size:16px;color:var(--ink);font-family:inherit}
+  #sheet .tip{position:absolute;left:24px;top:146px;width:560px;font-size:12px;color:var(--muted);line-height:1.6}
+  #sheet .b{position:absolute;top:222px;height:46px;border-radius:23px;display:flex;align-items:center;
+    justify-content:center;font-size:16px;cursor:pointer}
+  #sheet .cancel{left:24px;width:150px;background:#fff;border:1px solid var(--line);color:var(--ink)}
+  #sheet .ok{left:436px;width:148px;background:var(--accent);color:#fff;font-weight:600}
+
+  #ctrl{display:flex;gap:8px;align-items:center;color:#cfd8d4;font-size:12.5px;flex-wrap:wrap;justify-content:center}
+  #ctrl .lb{opacity:.7}
+  #ctrl button{height:32px;padding:0 15px;border-radius:16px;border:1px solid #46514d;background:#333b38;color:#dfe7e3;
+    font-size:13px;cursor:pointer;font-family:inherit}
+  #ctrl button.on{background:#1E6F5C;border-color:#2E8A72;color:#fff}
+  #note{font-size:11.5px;color:#8b968f;max-width:860px;text-align:center;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div id="screen">
+  <div class="abs" id="back">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <path d="M12.4 4.2 6.6 10l5.8 5.8" stroke="#16332C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="abs" id="title">待办</div>
+  <div class="abs" id="sub"></div>
+  <div class="abs" id="addtop">
+    <svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 1v10M1 6h10" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span>新增</span>
+  </div>
+
+  <div class="abs" id="dockres"><span class="tag">ui_dock 保留区</span></div>
+  <div class="abs" id="dock">
+    <div class="ball"><i class="l"></i><i class="r"></i><u></u></div>
+    <div class="info"><b>常驻卡 248×56</b><span>@ 540,12 · R22</span></div>
+  </div>
+
+  <div class="abs hidden" id="opt1"></div>
+  <div class="abs hidden" id="opt2"></div>
+  <div class="abs hidden" id="opt3"></div>
+
+  <div class="abs" id="empty">
+    <div class="ic">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="3" stroke="#1E6F5C" stroke-width="1.6"/>
+        <path d="M7.5 9.5 9.2 11.2 12 8.4M7.5 15h9" stroke="#1E6F5C" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <b>还没有待办</b>
+    <span>点右上「+ 新增」记一条，或直接对设备说「记一条：明天交电费」</span>
+  </div>
+
+  <div class="abs" id="modal"></div>
+  <div class="abs" id="sheet">
+    <div class="h">新增待办</div>
+    <div class="hint">明文输入 —— 这正是本次要修的 Bug：现在这里弹出的是「输入 Wi-Fi 密码」（圆点 + 密码键盘）</div>
+    <div class="field"><input id="inp" maxlength="48" placeholder="写点什么，例如：买牛奶"></div>
+    <div class="tip">真机点这个输入框会拉起系统软键盘（明文模式）。设备只有 ASCII 软键盘，<br>中文建议走语音：「记一条 明天交电费」。保存后写进列表并持久化（NVS）。</div>
+    <div class="b cancel" id="cancel">取消</div>
+    <div class="b ok" id="ok">保存</div>
+  </div>
+</div>
+
+<div id="ctrl">
+  <span class="lb">方案：</span>
+  <button data-opt="1" class="on">1 · 分组清单</button>
+  <button data-opt="2">2 · 双栏看板</button>
+  <button data-opt="3">3 · 极简大行</button>
+  <span class="lb" style="margin-left:8px">（点行勾选 · 点右侧 × 删除 · 点「新增」填一条）</span>
+</div>
+<div id="note">画布 800×480 1:1；右上 248×56 @(540,12) 为真机常驻卡预留，内容一律从 y=80 起；行高 56~64px，热区 ≥44px。</div>
+
+<script>
+let items = [
+  {text:'买牛奶',        done:false},
+  {text:'交房租 12 号前', done:false},
+  {text:'给路由器刷固件', done:false},
+  {text:'整理会议记录',   done:true},
+  {text:'换机油',        done:true},
+];
+let cur = 1;
+const undone  = () => items.filter(i => !i.done);
+const doneAll = () => items.filter(i => i.done);
+
+/* 行：坐标全部是屏幕绝对坐标（#optN 在 0,0），避免"卡内/屏幕"混用 */
+function row(o){
+  return `<div class="row ${o.done?'done':''}" data-i="${o.i}"
+      style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px">
+      <div class="tick" style="left:${o.pad}px;top:${(o.h-o.tick)/2}px;width:${o.tick}px;height:${o.tick}px"></div>
+      <div class="txt" style="left:${o.pad+o.tick+14}px;top:${(o.h-o.fs-6)/2}px;width:${o.w-(o.pad+o.tick+14)-52}px;
+        font-size:${o.fs}px">${o.text}</div>
+      <div class="del" data-del="${o.i}">×</div>
+    </div>`;
+}
+
+/* ========== 方案 1：分组清单（卡 16,80 768×384） ========== */
+function renderOpt1(){
+  const un = undone(), dn = doneAll();
+  const X = 30, W = 740, TOP0 = 116, STEP = 64, H = 56;
+  const hasDn = dn.length > 0;
+  const unMax = hasDn ? 3 : 4;            /* 有已完成区就只放 3 条未完成，给下面留位置 */
+  const showUn = un.slice(0, unMax);
+  const showDn = dn.slice(0, 2);
+  const more = un.length > unMax ? `（还有 ${un.length-unMax} 条，上下滑动）` : '';
+
+  let html = `<div class="card" style="left:16px;top:80px;width:768px;height:384px"></div>
+    <div class="ka" style="left:34px;top:92px">未完成 · ${un.length}<span style="color:#AFBAB4;margin-left:8px">${more}</span></div>`;
+  showUn.forEach((o,k)=>{
+    html += row({i:items.indexOf(o), text:o.text, done:false, x:X, y:TOP0+k*STEP, w:W, h:H,
+                 pad:16, tick:20, fs:18});
+  });
+
+  const y = TOP0 + showUn.length * STEP + 4;      /* 未完成区结束线 */
+  if (hasDn){
+    html += `<div style="position:absolute;left:30px;top:${y}px;width:740px;height:1px;background:#EFECE2"></div>
+      <div class="ka" style="left:34px;top:${y+8}px;color:#AFBAB4">已完成 · ${dn.length}</div>`;
+    showDn.forEach((o,k)=>{
+      html += row({i:items.indexOf(o), text:o.text, done:true, x:X, y:y+40+k*52, w:W, h:48,
+                   pad:16, tick:18, fs:16});
+    });
+  }
+  return html;
+}
+
+/* ========== 方案 2：双栏看板（左 16,80 468×384 / 右 500,80 300） ========== */
+function renderOpt2(){
+  const un = undone(), dn = doneAll();
+  const pct = items.length ? Math.round(dn.length/items.length*100) : 0;
+  const R = 34, C = 2*Math.PI*R;
+  let html = `<div class="card" style="left:16px;top:80px;width:468px;height:384px"></div>
+    <div class="ka" style="left:30px;top:92px">待办 · ${un.length}<span style="color:#AFBAB4;margin-left:8px">${un.length>5?`（还有 ${un.length-5} 条，上下滑动）`:''}</span></div>`;
+  un.slice(0,5).forEach((o,k)=>{
+    html += row({i:items.indexOf(o), text:o.text, done:false, x:28, y:118+k*70, w:444, h:62,
+                 pad:16, tick:20, fs:17});
+  });
+  html += `<div class="card" style="left:500px;top:80px;width:300px;height:176px"></div>
+    <div class="ka" style="left:516px;top:92px">今日进度</div>
+    <svg width="120" height="120" style="position:absolute;left:516px;top:112px" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="${R}" fill="none" stroke="#E7EBE8" stroke-width="10"/>
+      <circle cx="60" cy="60" r="${R}" fill="none" stroke="#1E6F5C" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}" transform="rotate(-90 60 60)"
+        style="transition:stroke-dashoffset .3s"/>
+    </svg>
+    <div class="statbig" style="left:516px;top:158px;width:120px">${pct}%</div>
+    <div class="statcap" style="left:516px;top:192px;width:120px">完成 ${dn.length} / ${items.length}</div>
+    <div class="statsay" style="left:652px;top:118px;width:132px">说一句<br>「记一条<br>明天交电费」<br>就记上了</div>
+    <div class="card" style="left:500px;top:264px;width:300px;height:200px"></div>
+    <div class="ka" style="left:516px;top:276px;color:#AFBAB4">已完成 · ${dn.length}</div>`;
+  dn.slice(0,3).forEach((o,k)=>{
+    html += `<div class="dr" style="left:512px;top:${304+k*52}px;width:276px;height:44px">
+      <div class="dt"></div><div class="tx" style="width:236px">${o.text}</div></div>`;
+  });
+  return html;
+}
+
+/* ========== 方案 3：极简大行（卡 16,80 768×300 + 底部输入条 16,392 768×72） ========== */
+function renderOpt3(){
+  const un = undone(), dn = doneAll();
+  const list = [...un, ...dn].slice(0,4);
+  let html = `<div class="card" style="left:16px;top:80px;width:768px;height:300px"></div>
+    <div class="hintline" style="left:34px;top:92px">还剩 ${un.length} 条 · 已完成 ${dn.length}${un.length>4?` · 还有 ${un.length-4} 条滑动可见`:''}</div>`;
+  list.forEach((o,k)=>{
+    html += row({i:items.indexOf(o), text:o.text, done:o.done, x:30, y:110+k*68, w:740, h:64,
+                 pad:18, tick:28, fs:19});
+  });
+  html += `<div class="card bar">
+      <div class="inp" id="qadd">记点什么…</div>
+      <div class="send" id="qsend">添加</div>
+    </div>`;
+  return html;
+}
+
+/* ========== 渲染 ========== */
+function paint(){
+  ['1','2','3'].forEach(n=>document.getElementById('opt'+n).classList.toggle('hidden', String(cur)!==n));
+  const box = document.getElementById('opt'+cur);
+  box.innerHTML = ({1:renderOpt1,2:renderOpt2,3:renderOpt3})[cur]();
+
+  document.getElementById('sub').textContent = `未完成 ${undone().length} · 已完成 ${doneAll().length}`;
+  document.getElementById('empty').style.display = items.length ? 'none' : 'flex';
+
+  box.querySelectorAll('.row').forEach(el=>{
+    el.onclick = ev => {
+      if (ev.target.closest('.del')) return;
+      const i = +el.dataset.i; items[i].done = !items[i].done; paint();
+    };
+  });
+  box.querySelectorAll('.del').forEach(el=>{
+    el.onclick = ev => { ev.stopPropagation(); items.splice(+el.dataset.del,1); paint(); };
+  });
+  const q = box.querySelector('#qadd');   if (q)  q.onclick = openSheet;
+  const qs = box.querySelector('#qsend'); if (qs) qs.onclick = openSheet;
+}
+
+/* ========== 新增弹窗 ========== */
+const modal = document.getElementById('modal'),
+      sheet = document.getElementById('sheet'),
+      inp   = document.getElementById('inp');
+function openSheet(){
+  modal.style.display='block'; sheet.style.display='block';
+  inp.value=''; setTimeout(()=>inp.focus(), 30);
+}
+function closeSheet(){ modal.style.display='none'; sheet.style.display='none'; }
+document.getElementById('addtop').onclick = openSheet;
+document.getElementById('cancel').onclick  = closeSheet;
+modal.onclick = closeSheet;
+document.getElementById('ok').onclick = () => {
+  const t = (inp.value||'').trim();
+  if (t){ items.unshift({text:t, done:false}); paint(); }
+  closeSheet();
+};
+inp.addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('ok').click(); });
+
+document.querySelectorAll('#ctrl button[data-opt]').forEach(b=>{
+  b.onclick = () => {
+    document.querySelectorAll('#ctrl button[data-opt]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); cur = +b.dataset.opt; paint();
+  };
+});
+document.getElementById('back').onclick = () => {
+  const b = document.getElementById('back');
+  b.style.transform='scale(.9)'; setTimeout(()=>b.style.transform='',130);
+};
+paint();
+</script>
+</body>
+</html>
